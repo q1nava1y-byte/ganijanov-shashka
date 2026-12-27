@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e40af">
+  <title>Ganijanov Shashka</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="logo">G</span>
+        <div>
+          <div class="brand-title">Ganijanov Shashka</div>
+          <div class="brand-sub">Rus 8×8 · onlayn duel</div>
+        </div>
+      </div>
+      <span id="connection" class="pill pill-off">Ulanmoqda…</span>
+    </header>
+
+    <!-- LOBBY -->
+    <section id="lobby" class="panel">
+      <div class="lobby-hero">
+        <div class="hero-icon">♟️</div>
+        <h1>Sherik toping va o'ynang</h1>
+        <p>Random o'yinchi bilan darhol tushingiz yoki do'stingizni @username orqali qidiring.</p>
+      </div>
+
+      <button id="btn-random" class="btn btn-primary btn-lg">
+        🎲 Random o'yinchi topish
+      </button>
+
+      <div class="divider"><span>yoki</span></div>
+
+      <div class="search-box">
+        <label for="target">Do'stingizning Telegram username'i</label>
+        <div class="input-row">
+          <span class="at">@</span>
+          <input id="target" type="text" placeholder="username" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <button id="btn-search" class="btn btn-secondary">🔎 Qidirish</button>
+        </div>
+      </div>
+
+      <div id="queue-status" class="queue-status hidden">
+        <div class="spinner"></div>
+        <span id="queue-text">O'yinchi qidirilmoqda…</span>
+        <button id="btn-cancel" class="btn btn-ghost btn-sm">Bekor qilish</button>
+      </div>
+
+      <div class="invite-box">
+        <div class="invite-title">Do'stingizni taklif qiling</div>
+        <p>Havolani yuboring — u shu yerdan sizga ulanadi.</p>
+        <button id="btn-invite" class="btn btn-outline btn-sm">🔗 Taklif havolasini nusxalash</button>
+      </div>
+
+      <div class="tips">
+        <div>⚡ Yutish majburiy, dama uzoqdan yutadi</div>
+        <div>🤖 Avto-AI siz o'rnida yurib yutishi mumkin</div>
+        <div>💬 O'yin ichida chat mavjud</div>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="game" class="panel hidden">
+      <div class="players">
+        <div class="player">
+          <span id="me-dot" class="dot"></span>
+          <div>
+            <div id="me-name" class="player-name">Siz</div>
+            <div id="me-side" class="player-side">🔴 Qizil</div>
+          </div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="player player-right">
+          <div>
+            <div id="opp-name" class="player-name">Raqib</div>
+            <div id="opp-side" class="player-side">⚪ Oq</div>
+          </div>
+          <span id="opp-dot" class="dot"></span>
+        </div>
+      </div>
+
+      <div id="status" class="status">Partiya boshlandi</div>
+      <div id="counts" class="counts">🔴 12 · ⚪ 12</div>
+
+      <div class="board-wrap">
+        <div id="board" class="board"></div>
+      </div>
+
+      <div id="partial-hint" class="partial-hint hidden">Yutishni davom ettiring 🎯</div>
+
+      <div class="controls">
+        <button id="btn-auto" class="btn btn-control">🤖 Avto: OFF</button>
+        <button id="btn-hint" class="btn btn-control">💡 Maslahat</button>
+        <button id="btn-rematch" class="btn btn-control hidden">🔄 Qayta o'ynash</button>
+        <button id="btn-leave" class="btn btn-danger btn-control">🚪 Chiqish</button>
+      </div>
+
+      <div class="chat">
+        <div class="chat-title">💬 O'yin chat</div>
+        <div id="chat-log" class="chat-log"></div>
+        <div class="input-row chat-input-row">
+          <input id="chat-text" type="text" placeholder="Xabar yozing…" maxlength="500">
+          <button id="btn-send" class="btn btn-secondary btn-sm">Yuborish</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

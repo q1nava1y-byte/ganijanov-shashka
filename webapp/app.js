@@ -1,0 +1,327 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const params = new URLSearchParams(location.search);
+  const devMode = params.get('dev') === '1';
+  const BOT_USERNAME = params.get('bot') || 'shashka_duel_bot';
+
+  let ws = null;
+  let me = null;
+  let mySide = null;
+  let state = null;       // latest game state
+  let partial = [];       // selected path during multi-capture
+  let toastTimer = null;
+
+  const SYMBOLS = { r: '🔴', R: '♚', w: '⚪', W: '♔' };
+  const LETTERS = 'ABCDEFGH';
+
+  function haptic() {
+    try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); } catch (_) {}
+  }
+
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+
+  function setStatus(text) { $('status').textContent = text; }
+
+  function send(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  }
+
+  function connect() {
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${scheme}://${location.host}/ws`);
+    $('connection').textContent = 'Ulanmoqda…';
+    $('connection').className = 'pill pill-off';
+
+    ws.onopen = () => {
+      send({
+        type: 'auth',
+        initData: tg ? tg.initData || '' : '',
+        devUid: devMode ? Number(params.get('uid') || 1) : undefined,
+        devName: devMode ? (params.get('name') || `Test${params.get('uid') || 1}`) : undefined,
+        devUsername: devMode ? (params.get('username') || `test${params.get('uid') || 1}`) : undefined,
+      });
+    };
+    ws.onclose = () => {
+      $('connection').textContent = 'Uzildi · qayta ulanmoqda';
+      $('connection').className = 'pill pill-off';
+      setTimeout(connect, 1500);
+    };
+    ws.onmessage = (ev) => {
+      let d;
+      try { d = JSON.parse(ev.data); } catch (_) { return; }
+      handle(d);
+    };
+  }
+
+  function showLobby() {
+    $('lobby').classList.remove('hidden');
+    $('game').classList.add('hidden');
+    state = null;
+    mySide = null;
+    partial = [];
+  }
+
+  function showGame() {
+    $('lobby').classList.add('hidden');
+    $('game').classList.remove('hidden');
+    $('chat-log').innerHTML = '';
+    addMessage('Partiya boshlandi! Omad 🍀', 'sys');
+  }
+
+  function handle(d) {
+    switch (d.type) {
+      case 'ready':
+        me = d.user;
+        $('connection').textContent = 'Onlayn ✅';
+        $('connection').className = 'pill pill-on';
+        $('me-name').textContent = me.name;
+        if (d.start_param && d.start_param.startsWith('duel_')) {
+          send({ type: 'join', target: Number(d.start_param.split('_')[1]) });
+        }
+        break;
+      case 'queue':
+        $('queue-status').classList.remove('hidden');
+        $('queue-text').textContent = d.status === 'random'
+          ? 'Tasodifiy o\'yinchi qidirilmoqda…'
+          : (d.text || 'O\'yinchi qidirilmoqda…');
+        break;
+      case 'invite':
+        toast(d.text || `${d.from.name} sizni chaqirmoqda`);
+        break;
+      case 'match':
+        mySide = d.you;
+        $('opp-name').textContent = d.opponent.name;
+        $('me-side').textContent = mySide === 'r' ? '🔴 Qizil' : '⚪ Oq';
+        $('opp-side').textContent = mySide === 'r' ? '⚪ Oq' : '🔴 Qizil';
+        $('queue-status').classList.add('hidden');
+        showGame();
+        break;
+      case 'state':
+        state = d;
+        partial = [];
+        render();
+        break;
+      case 'chat':
+        addMessage(`${d.from}: ${d.text}`, 'other');
+        break;
+      case 'hint':
+        toast(`💡 Eng yaxshi yurish: ${d.code}`);
+        break;
+      case 'toast':
+        toast(d.text);
+        break;
+      case 'error':
+        toast(d.text);
+        break;
+      case 'opponent_left':
+        toast(d.text || 'Raqib chiqib ketdi');
+        showLobby();
+        break;
+    }
+  }
+
+  function addMessage(text, cls) {
+    const div = document.createElement('div');
+    div.className = `msg ${cls}`;
+    div.textContent = text;
+    const log = $('chat-log');
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  // ---- board grid --------------------------------------------------------
+
+  const boardEl = $('board');
+  const cells = [];
+  for (let dr = 0; dr < 9; dr++) {
+    cells[dr] = [];
+    for (let dc = 0; dc < 9; dc++) {
+      const el = document.createElement(dr === 0 || dc === 0 ? 'div' : 'button');
+      el.className = 'cell';
+      if (dr > 0 && dc > 0) {
+        el.addEventListener('click', () => onSquare(dr - 1, dc - 1));
+      }
+      boardEl.appendChild(el);
+      cells[dr][dc] = el;
+    }
+  }
+
+  function displayToRC(dr, dc) {
+    return mySide === 'w' ? [7 - dr, 7 - dc] : [dr, dc];
+  }
+
+  function render() {
+    if (!state || !mySide) return;
+    const g = state.game;
+    const legal = state.legal || [];
+    const flip = mySide === 'w';
+    const headers = flip ? 'HGFEDCBA' : LETTERS;
+
+    // column headers
+    cells[0][0].className = 'cell coord';
+    cells[0][0].textContent = '';
+    for (let dc = 1; dc <= 8; dc++) {
+      cells[0][dc].className = 'cell coord';
+      cells[0][dc].textContent = headers[dc - 1];
+    }
+
+    const lastPath = g.last_path || [];
+    const isMyTurn = !g.winner && g.turn === mySide;
+    const sources = new Set(isMyTurn ? legal.map(m => m.path[0]) : []);
+    let targets = new Set();
+    let captureTarget = false;
+    if (partial.length && isMyTurn) {
+      const step = partial.length;
+      for (const m of legal) {
+        if (m.path.length > step && partial.every((s, i) => m.path[i] === s)) {
+          targets.add(m.path[step]);
+          if (m.path.length > 2) captureTarget = true;
+        }
+      }
+    }
+
+    let redCount = 0, whiteCount = 0;
+    for (let dr = 1; dr <= 8; dr++) {
+      const rank = flip ? dr : 9 - dr;
+      cells[dr][0].className = 'cell coord coord-row';
+      cells[dr][0].textContent = rank;
+      for (let dc = 1; dc <= 8; dc++) {
+        const [r, c] = displayToRC(dr - 1, dc - 1);
+        const sq = r * 8 + c;
+        const dark = (r + c) % 2 === 1;
+        const piece = g.board[sq];
+        const el = cells[dr][dc];
+        el.className = 'cell ' + (dark ? 'dark' : 'light');
+        el.textContent = dark ? (SYMBOLS[piece] || '') : '';
+        el.disabled = !dark;
+
+        if (dark && piece) {
+          el.classList.add(piece.toLowerCase() === 'r' ? 'piece-red' : 'piece-white');
+        }
+        if (dark && lastPath.includes(sq)) el.classList.add('last-to');
+        if (dark && partial.length && partial[partial.length - 1] === sq) {
+          el.classList.add('selected');
+        } else if (dark && partial.length === 0 && sources.has(sq)) {
+          el.classList.add('selectable');
+        }
+        if (dark && targets.has(sq)) {
+          el.classList.add(captureTarget ? 'target-capture' : 'target');
+        }
+        if (piece === 'r' || piece === 'R') redCount++;
+        if (piece === 'w' || piece === 'W') whiteCount++;
+      }
+    }
+
+    const myName = mySide === 'r' ? '🔴' : '⚪';
+    if (g.winner === 'draw') setStatus('🤝 Durang!');
+    else if (g.winner) setStatus(g.winner === mySide ? '🏆 Siz yutdingiz!' : '😢 Raqib yutdi');
+    else setStatus(g.turn === mySide ? `▶️ Sizning navbatingiz ${myName}` : '⏳ Raqib navbati');
+
+    $('counts').textContent = `🔴 ${redCount} · ⚪ ${whiteCount}`;
+    $('me-dot').className = 'dot' + (!g.winner && g.turn === mySide ? ' active' : '');
+    $('opp-dot').className = 'dot' + (!g.winner && g.turn !== mySide ? ' active' : '');
+    $('partial-hint').classList.toggle('hidden', partial.length === 0);
+    const autoOn = !!(state.auto && state.auto[mySide]);
+    $('btn-auto').textContent = `🤖 Avto: ${autoOn ? 'ON' : 'OFF'}`;
+    $('btn-auto').classList.toggle('on', autoOn);
+    $('btn-rematch').classList.toggle('hidden', !g.winner);
+  }
+
+  function onSquare(dr, dc) {
+    haptic();
+    const [r, c] = displayToRC(dr, dc);
+    const sq = r * 8 + c;
+    if (!state || state.game.winner) return;
+    if (state.game.turn !== mySide) { toast('Hozir raqib navbati ⏳'); return; }
+    if (state.auto && state.auto[mySide]) { toast('Avto-AI o\'ynayapti 🤖'); return; }
+    const legal = state.legal || [];
+
+    if (partial.length === 0) {
+      const cands = legal.filter(m => m.path[0] === sq);
+      if (!cands.length) {
+        toast(legal.some(m => m.path.length > 2) ? '⚠️ Majburiy yutish kerak!' : 'Bu shashka yura olmaydi');
+        return;
+      }
+      if (cands.length === 1 && cands[0].path.length === 2) {
+        send({ type: 'move', path: cands[0].path });
+        return;
+      }
+      partial = [sq];
+      render();
+      return;
+    }
+
+    const step = partial.length;
+    const next = legal.filter(m => m.path.length > step
+      && partial.every((s, i) => m.path[i] === s) && m.path[step] === sq);
+    if (!next.length) {
+      partial = [sq];
+      const fresh = legal.filter(m => m.path[0] === sq);
+      if (!fresh.length) { partial = []; toast('Noto\'g\'ri katak'); }
+      render();
+      return;
+    }
+    partial.push(sq);
+    const done = next.find(m => m.path.length === partial.length);
+    if (done) {
+      const path = done.path.slice();
+      partial = [];
+      send({ type: 'move', path });
+    } else {
+      render();
+    }
+  }
+
+  // ---- controls ----------------------------------------------------------
+
+  $('btn-random').onclick = () => { haptic(); send({ type: 'random' }); };
+  $('btn-search').onclick = () => {
+    haptic();
+    const target = $('target').value.trim().replace(/^@/, '');
+    if (!target) { toast('Username kiriting'); return; }
+    send({ type: 'search', target });
+  };
+  $('target').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-search').click(); });
+  $('btn-cancel').onclick = () => {
+    $('queue-status').classList.add('hidden');
+    send({ type: 'cancel' });
+  };
+  $('btn-invite').onclick = async () => {
+    const link = `https://t.me/${BOT_USERNAME}?startapp=duel_${me ? me.id : ''}`;
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(link);
+      else { const ta = document.createElement('textarea'); ta.value = link; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      toast('🔗 Taklif havolasi nusxalandi!');
+    } catch (_) {
+      toast(link);
+    }
+    if (tg && tg.openTelegramLink) {
+      // Keep the app open; user can paste the link in a chat.
+    }
+  };
+
+  $('btn-auto').onclick = () => { haptic(); send({ type: 'auto' }); };
+  $('btn-hint').onclick = () => { haptic(); send({ type: 'hint' }); };
+  $('btn-rematch').onclick = () => { haptic(); send({ type: 'rematch' }); };
+  $('btn-leave').onclick = () => { haptic(); send({ type: 'leave' }); };
+  $('btn-send').onclick = () => {
+    const input = $('chat-text');
+    const text = input.value.trim();
+    if (!text) return;
+    send({ type: 'chat', text });
+    addMessage(`${me ? me.name : 'Siz'}: ${text}`, 'me');
+    input.value = '';
+  };
+  $('chat-text').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-send').click(); });
+
+  connect();
+})();
