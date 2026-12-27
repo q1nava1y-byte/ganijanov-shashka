@@ -5,6 +5,7 @@ import hmac
 import json
 import time
 import unittest
+from pathlib import Path
 from urllib.parse import urlencode
 
 from aiohttp import ClientSession
@@ -108,15 +109,51 @@ class TestMiniApp(unittest.IsolatedAsyncioTestCase):
         chat = await self.recv_type(a, "chat")
         self.assertEqual(chat["text"], "Salom!")
 
-        # Auto AI on WHITE -> AI makes a move
+        # Removed features must be ignored: no auto play, no hints.
         await b.send_json({"type": "auto"})
-        ai_state = await self.recv_state(a, lambda m: m["game"]["ply"] == 2 and m["auto"]["w"])
-        self.assertEqual(ai_state["game"]["turn"], RED)
+        await b.send_json({"type": "hint"})
+        await asyncio.sleep(0.3)
+        self.assertEqual(self.app_server.rooms["1:2"].game.ply, 1)
 
         await a.send_json({"type": "leave"})
         left = await self.recv_type(b, "opponent_left")
         self.assertIn("Aziz", left["text"])
         await b.close()
+
+    async def test_finished_match_records_stats(self):
+        import stats
+        stats.STATS_FILE = Path(__file__).with_name("test_stats_web.json")
+        if stats.STATS_FILE.exists():
+            stats.STATS_FILE.unlink()
+        try:
+            a = await self.connect(31, "Aziz", "aziz")
+            b = await self.connect(32, "Bob", "bob")
+            await a.send_json({"type": "random"})
+            await b.send_json({"type": "random"})
+            await self.recv_type(a, "match")
+            await self.recv_type(b, "match")
+
+            room = self.app_server.rooms["31:32"]
+            board = [None] * 64
+            board[parse_square("c3")] = "r"
+            board[parse_square("d4")] = "w"
+            room.game.board = tuple(board)
+            room.game.turn = RED
+            room.game.winner = None
+            await asyncio.sleep(0.05)
+
+            await a.send_json({"type": "move", "path": [parse_square("c3"), parse_square("e5")]})
+            st = await self.recv_state(a, lambda m: m["game"]["winner"] is not None)
+            self.assertEqual(st["game"]["winner"], RED)
+            s1 = await self.recv_type(a, "stats")
+            s2 = await self.recv_type(b, "stats")
+            self.assertEqual(s1["stats"]["wins"], 1)
+            self.assertEqual(s2["stats"]["losses"], 1)
+            await a.close()
+            await b.close()
+        finally:
+            if stats.STATS_FILE.exists():
+                stats.STATS_FILE.unlink()
 
     async def test_search_by_username(self):
         a = await self.connect(10, "Aziz", "aziz")

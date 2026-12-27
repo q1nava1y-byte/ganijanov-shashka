@@ -10,14 +10,18 @@ import hashlib
 import hmac
 import json
 import os
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import parse_qsl
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from aiohttp import WSMsgType, web
 
-from checkers import RED, WHITE, CheckersGame, choose_ai_move, parse_move_code
+from checkers import RED, WHITE, CheckersGame, parse_move_code
+from stats import format_stats, history_for, record_match, stats_for
 
 BASE_DIR = Path(__file__).resolve().parent
 WEBAPP_DIR = BASE_DIR / "webapp"
@@ -85,8 +89,7 @@ class Room:
     red: Client
     white: Client
     game: CheckersGame = field(default_factory=CheckersGame)
-    auto: dict = field(default_factory=lambda: {"r": False, "w": False})
-    ai_running: set = field(default_factory=set)
+    recorded: bool = False
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -246,15 +249,10 @@ class MiniAppServer:
     async def start_room(self, a: Client, b: Client) -> None:
         """a = red (initiator), b = white."""
         key = self.make_key(a.uid, b.uid)
-        # Reconnect to an existing room with the same pair?
-        existing = self.rooms.get(key)
-        if existing and (existing.red.uid == a.uid or existing.white.uid == a.uid):
-            a, b = (existing.red, existing.white) if existing.red.uid == a.uid else (existing.white, existing.red)
-            room = existing
-            room.red, room.white = (a, b) if room.red.uid == a.uid else (b, a)
-        else:
-            room = Room(key=key, red=a, white=b)
-            self.rooms[key] = room
+        # Any old room for this pair had stale WebSocket objects; replace it cleanly.
+        self.rooms.pop(key, None)
+        room = Room(key=key, red=a, white=b)
+        self.rooms[key] = room
         a.game_key = b.game_key = key
         a.side, b.side = RED, WHITE
         for c, side in ((a, RED), (b, WHITE)):
@@ -264,7 +262,6 @@ class MiniAppServer:
                 "you": side,
             })
         await self.broadcast_state(room)
-        await self.maybe_auto(room)
 
     @staticmethod
     def room_state(room: Room, side: str) -> dict:
@@ -283,40 +280,34 @@ class MiniAppServer:
             },
             "legal": [{"path": list(m.path), "notation": m.notation()} for m in moves],
             "you": side,
-            "auto": room.auto,
         }
 
     async def broadcast_state(self, room: Room) -> None:
         await self.send(room.red.ws, self.room_state(room, RED))
         await self.send(room.white.ws, self.room_state(room, WHITE))
 
-    async def maybe_auto(self, room: Room) -> None:
-        for _ in range(120):
-            if room.game.winner:
-                return
-            side = room.game.turn
-            if not room.auto.get(side):
-                return
-            if side in room.ai_running:
-                return
-            room.ai_running.add(side)
-            asyncio.create_task(self.run_ai(room, side))
-
-    async def run_ai(self, room: Room, side: str) -> None:
+    async def finish_room(self, room: Room) -> None:
+        """Record the finished duel once and push updated stats to both players."""
+        if room.recorded or not room.game.winner:
+            return
+        room.recorded = True
         try:
-            async with room.lock:
-                while not room.game.winner and room.auto.get(room.game.turn) \
-                        and room.game.turn == side:
-                    await asyncio.sleep(0.25)
-                    game = room.game
-                    move = await asyncio.to_thread(choose_ai_move, game, 0.45)
-                    if move is None:
-                        break
-                    game.apply(move)
-                    await self.broadcast_state(room)
-        finally:
-            room.ai_running.discard(side)
-            await self.maybe_auto(room)
+            record_match(
+                self.client_info(room.red),
+                self.client_info(room.white),
+                room.game.winner,
+                mode="miniapp",
+                moves=room.game.ply,
+            )
+        except (OSError, ValueError):
+            pass
+        for c in (room.red, room.white):
+            await self.send(c.ws, {
+                "type": "stats",
+                "stats": stats_for(c.uid),
+                "history": history_for(c.uid, 5),
+                "summary": format_stats(c.uid, c.name),
+            })
 
     # -- websocket handler --------------------------------------------------
 
@@ -368,6 +359,9 @@ class MiniAppServer:
                         "type": "ready",
                         "user": self.client_info(client),
                         "start_param": user.get("start_param", ""),
+                        "stats": stats_for(uid),
+                        "history": history_for(uid, 5),
+                        "summary": format_stats(uid, client.name),
                     })
                     # Rejoin an active room if one exists.
                     for room in self.rooms.values():
@@ -425,45 +419,28 @@ class MiniAppServer:
                         g = room.game
                         if g.winner:
                             continue
-                        if g.turn != client.side or room.auto.get(client.side):
+                        if g.turn != client.side:
                             await self.send(ws, {"type": "toast", "text": "Hozir navbat emas ⏳"})
                             continue
                         legal = g.legal_moves()
-                        if typ == "move":
-                            if "path" in data:
-                                path = tuple(int(x) for x in data["path"])
-                                move = next((m for m in legal if m.path == path), None)
-                            else:
-                                move = parse_move_code(g, str(data.get("code", "")))
-                        else:
-                            # Tap-based play with partial capture path kept on client;
-                            # accept a full path computed by the client.
-                            path = tuple(int(x) for x in data.get("path", []))
+                        if "path" in data:
+                            path = tuple(int(x) for x in data["path"])
                             move = next((m for m in legal if m.path == path), None)
+                        else:
+                            move = parse_move_code(g, str(data.get("code", "")))
                         if move is None:
                             await self.send(ws, {"type": "toast", "text": "Noto'g'ri yurish"})
                             continue
                         g.apply(move)
                         await self.broadcast_state(room)
-                    await self.maybe_auto(room)
-                elif typ == "auto":
-                    room = self.rooms.get(client.game_key or "")
-                    if room and client.side:
-                        room.auto[client.side] = not room.auto[client.side]
-                        await self.broadcast_state(room)
-                        await self.maybe_auto(room)
-                elif typ == "hint":
-                    room = self.rooms.get(client.game_key or "")
-                    if room and not room.game.winner:
-                        move = await asyncio.to_thread(choose_ai_move, room.game, 0.5)
-                        if move:
-                            await self.send(ws, {"type": "hint", "code": move.notation()})
+                        if g.winner:
+                            await self.finish_room(room)
                 elif typ == "rematch":
                     room = self.rooms.get(client.game_key or "")
                     if room and room.game.winner:
                         room.game = CheckersGame()
+                        room.recorded = False
                         await self.broadcast_state(room)
-                        await self.maybe_auto(room)
                 elif typ == "leave":
                     await self.disconnect(client)
                     break

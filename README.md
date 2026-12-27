@@ -1,6 +1,6 @@
 # Ganijanov Shashka — Telegram boti (24/7 bulutda)
 
-Rus shashkasi (8×8) uchun tezkor Telegram boti: internet orqali ikki o'yinchi o'ynaydi, ichida chat bor, **Avto-AI** esa siz o'rnida o'ynab yutishga harakat qiladi. Telefon ilovasini o'rnatish shart emas — Telegramning o'zida ishlaydi.
+Rus shashkasi (8×8) uchun tezkor Telegram boti: internet orqali ikki o'yinchi o'ynaydi, ichida chat bor, har bir duelning **yutgan/yutqazgan hisobi va tarixi** saqlanadi. Telefon ilovasini o'rnatish shart emas — Telegramning o'zida ishlaydi.
 
 > **Doimiy ishlash:** bot Render (yoki Railway) bulutida ishga tushirilgandan keyin kompyuteringizni o'chirsangiz ham, uyda internet uzilsa ham bot ishlayveradi. Faqat telefonda internet kerak bo'ladi.
 
@@ -61,7 +61,7 @@ Endi kompyuter o'chgan/uzilgan bo'lsa ham bot 24/7 ishlaydi.
 
 1. Telegram'da `@shashka_duel_bot` ga kiring, `/start` yozing.
 2. **«🎮 Mini App'da o'ynash»** tugmasi chiqishi kerak — bosing.
-3. Mini App ichida `🎲 Random o'yinchi topish` yoki `@username qidirish`, chat va `🤖 Avto-AI` ishlaydi.
+3. Mini App ichida `🎲 Random o'yinchi topish` yoki `@username qidirish`, chat va `📊 duel statistikasi` ishlaydi.
 
 ---
 
@@ -101,8 +101,8 @@ Kelgan `https://...trycloudflare.com` havolasini `webapp_url.txt` ga yozing (bu 
 | `/newgame` | Guruhda yangi partiya (2-kishi «⚪ Oq bo'lib o'ynash» tugmasini bosadi) |
 | `/duel @username` | Shaxsiy chatlarda ikki o'yinchi o'rtasida partiya + xabar almashish |
 | `/solo` | AI'ga qarshi yolg'iz o'ynash |
-| `/auto` | **Avto-AI**: sizning navbatingizda AI o'rnida yuradi |
-| `/hint` | Eng yaxshi yurishni ko'rsatadi |
+| `/stat` | Yutgan / yutqazgan / durang hisobi |
+| `/history` | Oxirgi duellar tarixi |
 | `/move c3-d4` yoki `c3-d4` | Kod bilan yurish |
 | `/board` | Taxtani qayta yuborish |
 | `/restart` | Partiyani qayta boshlash |
@@ -121,7 +121,7 @@ Taxtadagi kataklarni bosib ham yurish mumkin: avval o'z shashkangizni, keyin bo'
 ## Telegram Mini App (in-bot ilova)
 
 Bot ichidagi ilovada **random o'yinchi topish** (`🎲 Random o'yinchi topish`) yoki **do'stingizni @username orqali qidirish** mumkin:
-- `webapp/index.html` + `webapp/style.css` + `webapp/app.js` — mobil (Telegram WebApp API) interfeysi, katakli taxta, chat va Avto-AI.
+- `webapp/index.html` + `webapp/style.css` + `webapp/app.js` — mobil (Telegram WebApp API) interfeysi, katakli taxta, chat va duel statistikasi.
 - `server.py` — WebSocket server (`/ws`), `initData` autentifikatsiyasi, `/health`, matchmaking, server-side qoidalari va AI (aiohttp).
 - `python bot.py` polling va Mini App serverini (`PORT`, default `8080`) bitta jarayonda ishga tushiradi.
 - HTTPS URL: bulutda `RENDER_EXTERNAL_URL` / `RAILWAY_PUBLIC_DOMAIN` orqali avtomatik, lokalda `WEBAPP_URL` yoki `webapp_url.txt`.
@@ -145,6 +145,7 @@ python test_webapp.py
 
 Fayllar:
 - `checkers.py` — qoidalar dvigateli va alpha-beta AI (faqat Python standart kutubxonasi).
-- `bot.py` — Telegram interfeysi, guruh/duel rejimlari, chat, `/auto`, hosting avto-anqlash.
+- `bot.py` — Telegram interfeysi, guruh/duel rejimlari, chat, `/stat`, `/history`, hosting avto-anqlash.
 - `server.py` — Mini App WebSocket serveri va `/health`.
+- `stats.py` / `stats.json` — duel statistikasi va tarixi (avtomatik yaratiladi, GitHub'ga kirmaydi).
 - `games.json` — lokal saqlangan partiyalar (avtomatik yaratiladi, GitHub'ga kirmaydi).

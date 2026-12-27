@@ -1,6 +1,9 @@
 token.txt
 webapp_url.txt
 games.json
+stats.json
+test_stats*.json
 __pycache__/
 *.py[cod]
 .env
+.venv/

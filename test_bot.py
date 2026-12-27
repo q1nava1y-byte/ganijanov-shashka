@@ -99,7 +99,7 @@ class TestBotFlow(unittest.TestCase):
         if bot.DATA_FILE.exists():
             bot.DATA_FILE.unlink()
 
-    def test_solo_move_by_buttons_and_auto_ai(self):
+    def test_solo_move_by_buttons(self):
         ctx = FakeContext()
         upd = FakeUpdate(FakeChat(100), user=FakeUser(100, "Aziz", "aziz"))
         asyncio.run(bot.cmd_solo(upd, ctx))
@@ -113,32 +113,64 @@ class TestBotFlow(unittest.TestCase):
             u = FakeUpdate(FakeChat(100), user=upd.effective_user)
             u.callback_query = FakeCallbackQuery(u, f"s:{r}:{c}")
             asyncio.run(bot.on_button(u, ctx))
+            self.assertEqual(len(u.callback_query.answered), 1)
 
         game = bot.game_of(session)
         self.assertEqual(game.ply, 2)  # player + AI reply
         self.assertEqual(game.turn, RED)
         self.assertIsNone(game.board[parse_square("c3")])
 
-        # Toggle auto AI on -> AI plays on the user's behalf until the game ends (in solo)
-        u = FakeUpdate(FakeChat(100), user=upd.effective_user)
-        from checkers import CheckersAI
-        with patch("bot.choose_ai_move", side_effect=lambda g, limit=0.55: CheckersAI(
-                time_limit=0.01, max_depth=3).best_move(g)):
-            asyncio.run(bot.cmd_auto(u, ctx))
-        game = bot.game_of(session)
-        self.assertTrue(session["auto"][RED])
-        self.assertGreaterEqual(game.ply, 3)
-        self.assertIsNotNone(game.winner)
-
-    def test_move_code_and_hint(self):
+    def test_move_code(self):
         ctx = FakeContext(["c3-d4"])
         upd = FakeUpdate(FakeChat(200), user=FakeUser(200, "Bob", "bob"))
         asyncio.run(bot.cmd_solo(upd, ctx))
         asyncio.run(bot.cmd_move(upd, ctx))
         session = bot.SESSIONS["solo:200:200"]
         self.assertEqual(bot.game_of(session).ply, 2)
-        asyncio.run(bot.cmd_hint(upd, ctx))
-        self.assertIn("Eng yaxshi yurish", ctx.bot.sent[-1][1])
+
+    def test_duel_stats_and_history(self):
+        import stats
+        stats.STATS_FILE = Path(__file__).with_name("test_stats.json")
+        if stats.STATS_FILE.exists():
+            stats.STATS_FILE.unlink()
+        try:
+            ctx = FakeContext(["@guest"])
+            red = FakeUser(40, "Red", "red")
+            white = FakeUser(41, "White", "guest")
+            bot.remember_user(red)
+            bot.remember_user(white)
+            asyncio.run(bot.cmd_duel(FakeUpdate(FakeChat(40), user=red), ctx))
+            session = bot.SESSIONS["duel:40:41"]
+
+            # Craft a one-capture win for Red: c3 captures d4 -> e5, White has no moves.
+            board = [None] * 64
+            board[parse_square("c3")] = "r"
+            board[parse_square("d4")] = "w"
+            session["game"]["board"] = board
+            session["game"]["turn"] = "r"
+            session["game"]["winner"] = None
+
+            asyncio.run(bot.cmd_move(
+                FakeUpdate(FakeChat(40), "c3:e5", user=red),
+                FakeContext(["c3:e5"]),
+            ))
+            self.assertEqual(bot.game_of(session).winner, "r")
+            self.assertTrue(session["recorded"])
+
+            s_red = stats.stats_for(40)
+            s_white = stats.stats_for(41)
+            self.assertEqual(s_red["wins"], 1)
+            self.assertEqual(s_white["losses"], 1)
+
+            stat_ctx = FakeContext()
+            asyncio.run(bot.cmd_stat(FakeUpdate(FakeChat(40), user=red), stat_ctx))
+            self.assertIn("Yutdi: 1", stat_ctx.bot.sent[-1][1])
+            hist_ctx = FakeContext()
+            asyncio.run(bot.cmd_history(FakeUpdate(FakeChat(41), user=white), hist_ctx))
+            self.assertIn("Yutqazdi", hist_ctx.bot.sent[-1][1])
+        finally:
+            if stats.STATS_FILE.exists():
+                stats.STATS_FILE.unlink()
 
     def test_group_join_and_chat(self):
         ctx = FakeContext()

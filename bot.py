@@ -1,4 +1,4 @@
-"""Ganijanov Shashka — Telegram bot (Russian draughts 8x8 + chat + auto-AI).
+"""Ganijanov Shashka — Telegram bot (Russian draughts 8x8 + chat + duel stats).
 
 Setup:
     pip install -r requirements.txt
@@ -32,6 +32,7 @@ from checkers import (
     parse_move_code, rc, square_name,
 )
 from server import start_in_loop
+from stats import format_history, format_stats, record_match
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "games.json"
@@ -162,12 +163,12 @@ def make_session(
         "mode": mode,
         "chat_id": chat_id,
         "players": {"r": red, "w": white},
-        "auto": {"r": False, "w": False},
         "solo_ai": solo_ai,
         "partials": {"r": None, "w": None},
         "messages": [],   # list of {"chat_id": int, "message_id": int, "perspective": "r"/"w"}
         "game": CheckersGame().to_dict(),
         "moves": [],
+        "recorded": False,
     }
     SESSIONS[key] = session
     save_state()
@@ -218,13 +219,6 @@ def render_board(session: dict, perspective: str = RED) -> tuple[str, InlineKeyb
     lines.append(f"Shashkalar: 🔴 {rm + rk} ({rk} dama) · ⚪ {wm + wk} ({wk} dama)")
     if game.last_move:
         lines.append(f"Oxirgi yurish: `{game.last_move.notation()}`")
-    if session["auto"].get(RED) or session["auto"].get(WHITE):
-        autos = []
-        if session["auto"].get(RED):
-            autos.append("🔴")
-        if session["auto"].get(WHITE):
-            autos.append("⚪")
-        lines.append(f"🤖 Avto-AI: {' '.join(autos)} o'rnida o'ynaydi")
     if session["partials"].get(RED) or session["partials"].get(WHITE):
         lines.append("🎯 Yutishni davom ettiring / katakni tanlang")
     lines.append("")
@@ -252,15 +246,11 @@ def render_board(session: dict, perspective: str = RED) -> tuple[str, InlineKeyb
             row.append(InlineKeyboardButton(symbol, callback_data=f"s:{r}:{c}"))
         keyboard.append(row)
 
-    auto_on = session["auto"].get(perspective, False)
-    controls: list[InlineKeyboardButton] = [
-        InlineKeyboardButton(f"🤖 Avto: {'ON' if auto_on else 'OFF'}", callback_data="auto"),
-        InlineKeyboardButton("💡 Maslahat", callback_data="hint"),
-    ]
+    controls: list[InlineKeyboardButton] = []
     if white is None and session["mode"] == "group":
         controls.append(InlineKeyboardButton("⚪ Oq bo'lib o'ynash", callback_data="join"))
     else:
-        controls.append(InlineKeyboardButton("🔄 Yangi", callback_data="new"))
+        controls.append(InlineKeyboardButton("🔄 Yangi partiya", callback_data="new"))
     keyboard.append(controls)
     return "\n".join(lines), InlineKeyboardMarkup(keyboard)
 
@@ -316,7 +306,7 @@ async def notify_chat(session: dict, text: str, context: ContextTypes.DEFAULT_TY
 
 
 # ---------------------------------------------------------------------------
-# Move application + auto AI
+# Move application + solo AI opponent
 # ---------------------------------------------------------------------------
 
 async def apply_move(
@@ -335,18 +325,34 @@ async def apply_move(
         result = "🤝 Durang!" if game.winner == "draw" else "🏆 G'olib " + (
             "🔴" if game.winner == RED else "⚪"
         )
-        await notify_chat(session, result + " Yangi o'yin: /newgame yoki /solo", context)
-    await maybe_auto(session, context)
+        if session["mode"] != "solo" and not session.get("recorded"):
+            session["recorded"] = True
+            red_p = session["players"].get(RED)
+            white_p = session["players"].get(WHITE)
+            if red_p and white_p:
+                try:
+                    record_match(
+                        {"id": red_p["id"], "name": red_p["name"]},
+                        {"id": white_p["id"], "name": white_p["name"]},
+                        game.winner,
+                        mode=session["mode"],
+                        moves=len(session["moves"]),
+                    )
+                except (OSError, ValueError):
+                    pass
+        await notify_chat(
+            session,
+            result + " Statistika: /stat · Tarix: /history · Yangi o'yin: /newgame",
+            context,
+        )
+    await maybe_solo_ai(session, context)
 
 
-async def maybe_auto(session: dict, context: ContextTypes.DEFAULT_TYPE) -> None:
+async def maybe_solo_ai(session: dict, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Only for /solo: AI plays the white side against the human player."""
     for _ in range(80):
         game = game_of(session)
-        if game.winner:
-            return
-        side = game.turn
-        is_ai = (session["solo_ai"] and side == WHITE) or session["auto"].get(side, False)
-        if not is_ai:
+        if game.winner or not session.get("solo_ai") or game.turn != WHITE:
             return
         await asyncio.sleep(0.3)
         move = await asyncio.to_thread(choose_ai_move, game, 0.55)
@@ -363,17 +369,17 @@ HELP_TEXT = """👋 Ganijanov Shashka botiga xush kelibsiz!
 
 Rus shashkasi (8×8), internet orqali ikki kishi o'ynaydi va ichida chat bor.
 
-🎮 Mini App: bot ichidagi ilovada random o'yinchi toping yoki do'stingizni @username bilan qidiring — katakli taxta, chat va Avto-AI shu yerda ishlaydi.
+🎮 Mini App: bot ichidagi ilovada random o'yinchi toping yoki do'stingizni @username bilan qidiring — katakli taxta, chat va duel statistikasi shu yerda.
 
 Sherigingiz bilan o'ynash:
 • Guruhda: botni guruhga qo'shing va /newgame yozing — ikkinchi kishi «⚪ Oq bo'lib o'ynash» tugmasini bosadi. Guruh chatining o'zi chat vazifasini bajaradi.
 • Shaxsiy chatda: ikkalangiz /start qiling, keyin /duel @sherig_username yozing. Bot har biringizga taxtani yuboradi, yozgan xabarlaringiz raqibga yetib boradi.
 
-Avto-AI (siz o'rnida yutadi):
-• /auto — AI sizning navbatingizda o'zingiz o'rnida eng kuchli yurishni qiladi.
-• /hint — eng yaxshi yurishni ko'rsatadi.
+Buyruqlar:
 • /move c3-d4 yoki shunchaki c3-d4 — kod bilan yurish.
 • /solo — AI'ga qarshi yolg'iz mashq.
+• /stat — yutgan/yutqazganlaringiz hisobi.
+• /history — duel tarixi.
 • /rules — qoidalar.
 
 Taxtadagi kataklarni bosib ham yurish mumkin: avval shashkani, keyin katakni tanlang."""
@@ -467,7 +473,7 @@ async def cmd_solo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     )
     await send_board(session, chat.id, RED, context)
     await update.message.reply_text(
-        "🤖 Siz 🔴 qizil, AI ⚪ oq tomonda. /auto bilan AI o'zingiz o'rnida ham o'ynay oladi."
+        "🤖 Siz 🔴 qizil, AI ⚪ oq tomonda. Yurishlar: kataklarni bosing yoki c3-d4 kodi."
     )
 
 
@@ -503,55 +509,25 @@ async def cmd_duel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await context.bot.send_message(
         chat_id=red_info["id"],
         text="🎮 Duel boshlandi! Siz 🔴 qizil tomondasiz. Yozgan xabarlaringiz raqibga yuboriladi. "
-             "Avto-AI: /auto",
+             "Statistika: /stat · Tarix: /history",
     )
     await context.bot.send_message(
         chat_id=white_info["id"],
         text="🎮 Duel boshlandi! Siz ⚪ oq tomondasiz. Yozgan xabarlaringiz raqibga yuboriladi. "
-             "Avto-AI: /auto",
+             "Statistika: /stat · Tarix: /history",
     )
 
 
-async def cmd_auto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+async def cmd_stat(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     user = update.effective_user
-    session = find_session_for_user(user.id, update.effective_chat.id)
-    if not session:
-        await update.message.reply_text("Avval /newgame, /duel yoki /solo bilan o'yin boshlang.")
-        return
-    side = side_of(session, user.id)
-    if not side:
-        await update.message.reply_text("Siz bu partiyada o'ynamayapsiz.")
-        return
-    session["auto"][side] = not session["auto"][side]
-    save_state()
-    enabled = session["auto"][side]
-    await update.message.reply_text(
-        f"🤖 Avto-AI {'YOQILDI' if enabled else 'O‘CHIRILDI'}: "
-        + ("endi AI siz o'rnida yuradi va yutishga harakat qiladi ✅" if enabled
-           else "endi o'zingiz yurishingiz mumkin")
-    )
-    await redraw(session, context)
-    if enabled and game_of(session).turn == side:
-        async with get_lock(session["key"]):
-            await maybe_auto(session, context)
+    remember_user(user)
+    await update.message.reply_text(format_stats(user.id, user.full_name), parse_mode=None)
 
 
-async def cmd_hint(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    session = find_session_for_user(update.effective_user.id, update.effective_chat.id)
-    if not session:
-        await update.message.reply_text("Avval o'yin boshlang.")
-        return
-    game = game_of(session)
-    if game.winner:
-        await update.message.reply_text("O'yin tugagan.")
-        return
-    move = await asyncio.to_thread(choose_ai_move, game, 0.6)
-    if move:
-        await update.message.reply_text(
-            f"💡 Eng yaxshi yurish: `{move.notation()}`"
-            + (" (yutish!)" if move.captured else ""),
-            parse_mode=None,
-        )
+async def cmd_history(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    user = update.effective_user
+    remember_user(user)
+    await update.message.reply_text(format_history(user.id, 10), parse_mode=None)
 
 
 async def cmd_restart(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -563,10 +539,10 @@ async def cmd_restart(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     session["game"] = CheckersGame().to_dict()
     session["partials"] = {"r": None, "w": None}
     session["moves"] = []
+    session["recorded"] = False
     save_state()
     await redraw(session, context)
     await notify_chat(session, "🔄 Yangi partiya boshlandi!", context)
-    await maybe_auto(session, context)
 
 
 async def cmd_board(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -621,56 +597,53 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     user = query.from_user
     remember_user(user)
     data = query.data or ""
-    await query.answer()
+    answered = False
+
+    async def ack(text: str = "", alert: bool = False) -> None:
+        nonlocal answered
+        if not answered:
+            try:
+                await query.answer(text, show_alert=alert)
+            except Exception:
+                pass  # query already expired / answered
+            answered = True
 
     if data == "noop":
+        await ack()
         return
 
     session = find_session_by_message(
         query.message.chat_id, query.message.message_id, user.id
     )
     if not session:
-        await query.answer("Bu o'yin eskirgan. /newgame bilan yangisini boshlang.", show_alert=True)
+        await ack("Bu o'yin eskirgan. /newgame bilan yangisini boshlang.", True)
         return
 
     async with get_lock(session["key"]):
         if data == "join":
             if session["players"].get(WHITE):
-                await query.answer("Oq tomon allaqachon band.", show_alert=True)
+                await ack("Oq tomon allaqachon band.", True)
                 return
             session["players"][WHITE] = user_info(user)
             save_state()
             await redraw(session, context)
-            await query.answer("⚪ Oq tomonda o'ynashni boshladingiz!")
+            await ack("⚪ Oq tomonda o'ynashni boshladingiz!")
             return
 
         side = side_of(session, user.id)
         if not side:
-            await query.answer("Siz bu partiyada o'ynamayapsiz.", show_alert=True)
-            return
-
-        if data == "auto":
-            session["auto"][side] = not session["auto"][side]
-            save_state()
-            await redraw(session, context)
-            if session["auto"][side] and game_of(session).turn == side:
-                await maybe_auto(session, context)
-            return
-
-        if data == "hint":
-            move = await asyncio.to_thread(choose_ai_move, game_of(session), 0.6)
-            if move:
-                await query.answer(f"💡 Eng yaxshi yurish: {move.notation()}", show_alert=True)
+            await ack("Siz bu partiyada o'ynamayapsiz.", True)
             return
 
         if data == "new":
             session["game"] = CheckersGame().to_dict()
             session["partials"] = {"r": None, "w": None}
             session["moves"] = []
+            session["recorded"] = False
             save_state()
             await redraw(session, context)
             await notify_chat(session, "🔄 Yangi partiya boshlandi!", context)
-            await maybe_auto(session, context)
+            await ack("🔄 Yangi partiya boshlandi!")
             return
 
         if data.startswith("s:"):
@@ -697,10 +670,11 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
                             break
             if chosen is not None:
                 await apply_move(session, chosen, context)
+                await ack(chosen.notation())
             else:
                 await redraw(session, context)
-            if feedback:
-                await query.answer(feedback, show_alert=False)
+                await ack(feedback)
+    await ack()
 
 
 async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -742,10 +716,7 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
             await update.message.reply_text("O'yin tugagan. /restart bilan yangi o'yin boshlang.")
             return
         if game.turn != side:
-            if session["auto"].get(side):
-                await update.message.reply_text("AI siz o'rnida yurishni tayyorlamoqda ⏳")
-            else:
-                await update.message.reply_text("Hozir raqibingiz navbati ⏳")
+            await update.message.reply_text("Hozir raqibingiz navbati ⏳")
             return
         move = parse_move_code(game, text)
         if move:
@@ -800,8 +771,8 @@ async def post_init(app: Application) -> None:
         BotCommand("newgame", "Guruhda yangi o'yin"),
         BotCommand("duel", "Shaxsiy duel: /duel @username"),
         BotCommand("solo", "AI'ga qarshi o'ynash"),
-        BotCommand("auto", "Avto-AI ni yoqish/o'chirish"),
-        BotCommand("hint", "Eng yaxshi yurish"),
+        BotCommand("stat", "Yutgan/yutqazganlar hisobi"),
+        BotCommand("history", "Duel tarixi"),
         BotCommand("move", "Kod bilan yurish: /move c3-d4"),
         BotCommand("board", "Taxtani qayta yuborish"),
         BotCommand("restart", "Partiyani qayta boshlash"),
@@ -842,8 +813,9 @@ def main() -> None:
     app.add_handler(CommandHandler("play", cmd_newgame))
     app.add_handler(CommandHandler("solo", cmd_solo))
     app.add_handler(CommandHandler("duel", cmd_duel))
-    app.add_handler(CommandHandler("auto", cmd_auto))
-    app.add_handler(CommandHandler("hint", cmd_hint))
+    app.add_handler(CommandHandler("stat", cmd_stat))
+    app.add_handler(CommandHandler("stats", cmd_stat))
+    app.add_handler(CommandHandler("history", cmd_history))
     app.add_handler(CommandHandler("restart", cmd_restart))
     app.add_handler(CommandHandler("board", cmd_board))
     app.add_handler(CommandHandler("move", cmd_move))
