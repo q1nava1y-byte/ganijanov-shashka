@@ -1,0 +1,6 @@
+token.txt
+webapp_url.txt
+games.json
+__pycache__/
+*.py[cod]
+.env
