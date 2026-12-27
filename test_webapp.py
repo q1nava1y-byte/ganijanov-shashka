@@ -1,0 +1,148 @@
+"""Integration tests for the Telegram Mini App server. Run: python test_webapp.py"""
+import asyncio
+import hashlib
+import hmac
+import json
+import time
+import unittest
+from urllib.parse import urlencode
+
+from aiohttp import ClientSession
+from aiohttp.test_utils import TestServer
+
+import server
+from checkers import RED, WHITE, parse_square
+
+
+def sign_init_data(user: dict, token: str, auth_date: int | None = None) -> str:
+    data = {
+        "auth_date": str(auth_date or int(time.time())),
+        "user": json.dumps(user, separators=(",", ":")),
+    }
+    check = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
+    secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
+    data["hash"] = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+    return urlencode(data)
+
+
+class TestMiniApp(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.app_server = server.MiniAppServer("TEST_TOKEN", dev_mode=True)
+        self.test_server = TestServer(self.app_server.make_app())
+        await self.test_server.start_server()
+        self.session = ClientSession()
+        self.url = str(self.test_server.make_url("/ws"))
+        self.http = self.test_server.make_url("/")
+
+    async def asyncTearDown(self):
+        await self.session.close()
+        await self.test_server.close()
+
+    async def connect(self, uid, name, username=None):
+        ws = await self.session.ws_connect(self.url)
+        await ws.send_json({
+            "type": "auth", "devUid": uid, "devName": name,
+            "devUsername": username or f"user{uid}",
+        })
+        ready = await ws.receive_json()
+        assert ready["type"] == "ready", ready
+        return ws
+
+    async def recv_type(self, ws, typ, timeout=3):
+        deadline = time.perf_counter() + timeout
+        while time.perf_counter() < deadline:
+            msg = await asyncio.wait_for(ws.receive_json(), timeout=max(0.1, deadline - time.perf_counter()))
+            if msg.get("type") == typ:
+                return msg
+        raise AssertionError(f"did not receive {typ}")
+
+    async def recv_state(self, ws, predicate, timeout=5):
+        deadline = time.perf_counter() + timeout
+        while time.perf_counter() < deadline:
+            msg = await asyncio.wait_for(
+                ws.receive_json(), timeout=max(0.1, deadline - time.perf_counter()))
+            if msg.get("type") == "state" and predicate(msg):
+                return msg
+        raise AssertionError("state predicate not met")
+
+    def test_init_data_validation(self):
+        user = {"id": 42, "first_name": "Aziz", "username": "aziz"}
+        good = sign_init_data(user, "MY_TOKEN")
+        self.assertEqual(server.validate_init_data(good, "MY_TOKEN")["id"], 42)
+        self.assertIsNone(server.validate_init_data(good, "OTHER_TOKEN"))
+        stale = sign_init_data(user, "MY_TOKEN", auth_date=int(time.time()) - 90000)
+        self.assertIsNone(server.validate_init_data(stale, "MY_TOKEN"))
+
+    async def test_http_static(self):
+        async with self.session.get(self.http) as r:
+            self.assertEqual(r.status, 200)
+            self.assertIn("Ganijanov Shashka", await r.text())
+        async with self.session.get(self.http.with_path("/static/app.js")) as r:
+            self.assertEqual(r.status, 200)
+            self.assertIn("WebSocket", await r.text())
+
+    async def test_random_match_move_and_chat(self):
+        a = await self.connect(1, "Aziz", "aziz")
+        b = await self.connect(2, "Bob", "bob")
+        await a.send_json({"type": "random"})
+        await b.send_json({"type": "random"})
+        m1 = await self.recv_type(a, "match")
+        m2 = await self.recv_type(b, "match")
+        self.assertEqual(m1["you"], RED)
+        self.assertEqual(m2["you"], WHITE)
+        st1 = await self.recv_type(a, "state")
+        st2 = await self.recv_type(b, "state")
+        self.assertEqual(len(st1["game"]["board"]), 64)
+        self.assertEqual(len(st2["legal"]), 7)
+
+        # c3-d4 (r=5,c=2 -> r=4,c=3)
+        path = [parse_square("c3"), parse_square("d4")]
+        await a.send_json({"type": "move", "path": path})
+        s_a = await self.recv_state(a, lambda m: m["game"]["ply"] == 1)
+        s_b = await self.recv_state(b, lambda m: m["game"]["ply"] == 1)
+        self.assertEqual(s_a["game"]["turn"], WHITE)
+        self.assertEqual(s_b["game"]["turn"], WHITE)
+        self.assertEqual(s_a["game"]["last_move"], "c3-d4")
+
+        await b.send_json({"type": "chat", "text": "Salom!"})
+        chat = await self.recv_type(a, "chat")
+        self.assertEqual(chat["text"], "Salom!")
+
+        # Auto AI on WHITE -> AI makes a move
+        await b.send_json({"type": "auto"})
+        ai_state = await self.recv_state(a, lambda m: m["game"]["ply"] == 2 and m["auto"]["w"])
+        self.assertEqual(ai_state["game"]["turn"], RED)
+
+        await a.send_json({"type": "leave"})
+        left = await self.recv_type(b, "opponent_left")
+        self.assertIn("Aziz", left["text"])
+        await b.close()
+
+    async def test_search_by_username(self):
+        a = await self.connect(10, "Aziz", "aziz")
+        b = await self.connect(11, "Bob", "bob")
+        await a.send_json({"type": "search", "target": "@bob"})
+        m1 = await self.recv_type(a, "match")
+        m2 = await self.recv_type(b, "match")
+        self.assertEqual(m1["opponent"]["username"], "bob")
+        self.assertEqual(m2["opponent"]["username"], "aziz")
+        self.assertEqual(list(self.app_server.rooms)[0], "10:11")
+        await a.close()
+        await b.close()
+
+    async def test_search_then_target_arrives(self):
+        a = await self.connect(20, "Aziz", "aziz")
+        await a.send_json({"type": "search", "target": "later"})
+        q = await self.recv_type(a, "queue")
+        self.assertEqual(q["status"], "user")
+        b = await self.connect(21, "Later", "later")
+        m = await self.recv_type(a, "match")
+        m2 = await self.recv_type(b, "match")
+        self.assertEqual(m["opponent"]["username"], "later")
+        self.assertEqual(m2["opponent"]["username"], "aziz")
+        await a.close()
+        await b.close()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
