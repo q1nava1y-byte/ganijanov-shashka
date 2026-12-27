@@ -13,6 +13,7 @@
   let state = null;       // latest game state
   let partial = [];       // selected path during multi-capture
   let toastTimer = null;
+  let reconnectTimer = null;
 
   const SYMBOLS = { r: '🔴', R: '♚', w: '⚪', W: '♔' };
   const LETTERS = 'ABCDEFGH';
@@ -32,10 +33,39 @@
   function setStatus(text) { $('status').textContent = text; }
 
   function send(obj) {
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(obj));
+    } else {
+      toast('Ulanish yo‘q, qayta ulanishni kuting…');
+    }
+  }
+
+  function renderStats(d) {
+    const s = d.stats || {};
+    $('stats-numbers').innerHTML =
+      `<span>🏆 ${s.wins || 0}</span><span>❌ ${s.losses || 0}</span><span>🤝 ${s.draws || 0}</span>`;
+    const hist = d.history || [];
+    if (!hist.length) {
+      $('stats-history').textContent = 'Hali duel o\'ynalmagan';
+      return;
+    }
+    $('stats-history').innerHTML = hist.slice(0, 5).map(item => {
+      const opp = item.red && me && item.red.id === me.id ? item.white : item.red;
+      let res = '🤝 Durang';
+      if (item.winner !== 'draw') {
+        const mySideHist = item.red && me && item.red.id === me.id ? 'r' : 'w';
+        res = item.winner === mySideHist ? '🏆 Yutdi' : '❌ Yutqazdi';
+      }
+      const dt = new Date(item.ts * 1000);
+      const when = `${String(dt.getDate()).padStart(2, '0')}.${String(dt.getMonth() + 1).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      const div = document.createElement('div');
+      div.textContent = `${when} · ${opp ? opp.name : 'Raqib'} — ${res}`;
+      return div.outerHTML;
+    }).join('');
   }
 
   function connect() {
+    clearTimeout(reconnectTimer);
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${scheme}://${location.host}/ws`);
     $('connection').textContent = 'Ulanmoqda…';
@@ -53,7 +83,8 @@
     ws.onclose = () => {
       $('connection').textContent = 'Uzildi · qayta ulanmoqda';
       $('connection').className = 'pill pill-off';
-      setTimeout(connect, 1500);
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(connect, 1500);
     };
     ws.onmessage = (ev) => {
       let d;
@@ -84,15 +115,23 @@
         $('connection').textContent = 'Onlayn ✅';
         $('connection').className = 'pill pill-on';
         $('me-name').textContent = me.name;
+        if (d.stats) renderStats(d);
         if (d.start_param && d.start_param.startsWith('duel_')) {
           send({ type: 'join', target: Number(d.start_param.split('_')[1]) });
         }
         break;
       case 'queue':
+        if (d.status === 'idle') {
+          $('queue-status').classList.add('hidden');
+          break;
+        }
         $('queue-status').classList.remove('hidden');
         $('queue-text').textContent = d.status === 'random'
           ? 'Tasodifiy o\'yinchi qidirilmoqda…'
           : (d.text || 'O\'yinchi qidirilmoqda…');
+        break;
+      case 'stats':
+        renderStats(d);
         break;
       case 'invite':
         toast(d.text || `${d.from.name} sizni chaqirmoqda`);
@@ -112,9 +151,6 @@
         break;
       case 'chat':
         addMessage(`${d.from}: ${d.text}`, 'other');
-        break;
-      case 'hint':
-        toast(`💡 Eng yaxshi yurish: ${d.code}`);
         break;
       case 'toast':
         toast(d.text);
@@ -202,7 +238,7 @@
         const el = cells[dr][dc];
         el.className = 'cell ' + (dark ? 'dark' : 'light');
         el.textContent = dark ? (SYMBOLS[piece] || '') : '';
-        el.disabled = !dark;
+        el.disabled = !dark || !isMyTurn;
 
         if (dark && piece) {
           el.classList.add(piece.toLowerCase() === 'r' ? 'piece-red' : 'piece-white');
@@ -230,10 +266,8 @@
     $('me-dot').className = 'dot' + (!g.winner && g.turn === mySide ? ' active' : '');
     $('opp-dot').className = 'dot' + (!g.winner && g.turn !== mySide ? ' active' : '');
     $('partial-hint').classList.toggle('hidden', partial.length === 0);
-    const autoOn = !!(state.auto && state.auto[mySide]);
-    $('btn-auto').textContent = `🤖 Avto: ${autoOn ? 'ON' : 'OFF'}`;
-    $('btn-auto').classList.toggle('on', autoOn);
     $('btn-rematch').classList.toggle('hidden', !g.winner);
+    $('btn-leave').classList.toggle('wide', !g.winner);
   }
 
   function onSquare(dr, dc) {
@@ -242,7 +276,6 @@
     const sq = r * 8 + c;
     if (!state || state.game.winner) return;
     if (state.game.turn !== mySide) { toast('Hozir raqib navbati ⏳'); return; }
-    if (state.auto && state.auto[mySide]) { toast('Avto-AI o\'ynayapti 🤖'); return; }
     const legal = state.legal || [];
 
     if (partial.length === 0) {
@@ -309,8 +342,6 @@
     }
   };
 
-  $('btn-auto').onclick = () => { haptic(); send({ type: 'auto' }); };
-  $('btn-hint').onclick = () => { haptic(); send({ type: 'hint' }); };
   $('btn-rematch').onclick = () => { haptic(); send({ type: 'rematch' }); };
   $('btn-leave').onclick = () => { haptic(); send({ type: 'leave' }); };
   $('btn-send').onclick = () => {

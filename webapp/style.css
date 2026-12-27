@@ -55,7 +55,8 @@ h1 { font-size: 20px; margin: 8px 0 6px; }
 
 .btn {
   border: 0; border-radius: 12px; font: inherit; font-weight: 600;
-  padding: 12px 14px; cursor: pointer; transition: transform .1s, opacity .15s;
+  padding: 12px 14px; cursor: pointer; touch-action: manipulation;
+  transition: transform .1s, opacity .15s;
 }
 .btn:active { transform: scale(.98); }
 .btn-lg { width: 100%; font-size: 15px; padding: 15px; }
@@ -101,6 +102,16 @@ input[type="text"]:focus { border-color: var(--accent); }
 }
 .invite-title { font-weight: 700; font-size: 13px; }
 .invite-box p { font-size: 12px; color: var(--hint); margin: 4px 0 10px; }
+.stats-box {
+  margin-top: 14px; padding: 12px; border-radius: 12px;
+  background: var(--bg); border: 1px solid var(--border);
+}
+.stats-numbers {
+  display: flex; justify-content: space-around; gap: 8px;
+  margin: 10px 0 6px; font-size: 14px; font-weight: 700;
+}
+.stats-history { font-size: 11px; color: var(--hint); line-height: 1.6; }
+.stats-history div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tips { margin-top: 16px; display: grid; gap: 6px; font-size: 12px; color: var(--hint); }
 
 .players { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -130,7 +141,9 @@ input[type="text"]:focus { border-color: var(--accent); }
   display: grid; place-items: center;
   font-size: clamp(20px, 6.5vw, 32px); line-height: 1;
   user-select: none; border: none; padding: 0;
+  touch-action: manipulation;
 }
+.cell:disabled { cursor: default; opacity: 1; }
 .coord { font-size: 9px; font-weight: 700; color: #8b7355; background: var(--light-sq); }
 .coord-row { background: var(--light-sq); }
 .light { background: var(--light-sq); }
@@ -149,7 +162,7 @@ input[type="text"]:focus { border-color: var(--accent); }
 
 .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .btn-control { font-size: 13px; padding: 10px; }
-.btn-control.on { background: #dcfce7; color: #15803d; }
+.btn-control.wide { grid-column: 1 / -1; }
 
 .chat { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
 .chat-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
