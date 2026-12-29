@@ -97,18 +97,11 @@ Kelgan `https://...trycloudflare.com` havolasini `webapp_url.txt` ga yozing (bu 
 
 | Buyruq | Vazifasi |
 | --- | --- |
-| `/start` | Yo'riqnoma va Mini App tugmasi |
-| `/newgame` | Guruhda yangi partiya (2-kishi «⚪ Oq bo'lib o'ynash» tugmasini bosadi) |
-| `/duel @username` | Shaxsiy chatlarda ikki o'yinchi o'rtasida partiya + xabar almashish |
-| `/solo` | AI'ga qarshi yolg'iz o'ynash |
+| `/start` | Mini App’ni ochish tugmasi |
 | `/stat` | Yutgan / yutqazgan / durang hisobi |
 | `/history` | Oxirgi duellar tarixi |
-| `/move c3-d4` yoki `c3-d4` | Kod bilan yurish |
-| `/board` | Taxtani qayta yuborish |
-| `/restart` | Partiyani qayta boshlash |
-| `/rules` | Qoidalar |
 
-Taxtadagi kataklarni bosib ham yurish mumkin: avval o'z shashkangizni, keyin bo'sh katakni tanlang. Ko'p yutishda har bir oraliq katakni bosasiz (yoki `c3:e5:g7` kodini yozasiz).
+Barcha o'yin Mini App ichida: **🎲 Random raqib topish**, **🤖 AI bilan o'ynash**, `@username` orqali do'st qidirish, katakli taxta va chat.
 
 ## Qoidalar (Rus shashkasi 8×8)
 
@@ -120,7 +113,7 @@ Taxtadagi kataklarni bosib ham yurish mumkin: avval o'z shashkangizni, keyin bo'
 
 ## Telegram Mini App (in-bot ilova)
 
-Bot ichidagi ilovada **random o'yinchi topish** (`🎲 Random o'yinchi topish`) yoki **do'stingizni @username orqali qidirish** mumkin:
+Bot ichidagi ilovada **random o'yinchi topish**, **AI bilan o'ynash** yoki **do'stingizni @username orqali qidirish** mumkin:
 - `webapp/index.html` + `webapp/style.css` + `webapp/app.js` — mobil (Telegram WebApp API) interfeysi, katakli taxta, chat va duel statistikasi.
 - `server.py` — WebSocket server (`/ws`), `initData` autentifikatsiyasi, `/health`, matchmaking, server-side qoidalari va AI (aiohttp).
 - `python bot.py` polling va Mini App serverini (`PORT`, default `8080`) bitta jarayonda ishga tushiradi.
