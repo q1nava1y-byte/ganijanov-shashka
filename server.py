@@ -473,6 +473,7 @@ class MiniAppServer:
                             move = parse_move_code(g, str(data.get("code", "")))
                         if move is None:
                             await self.send(ws, {"type": "toast", "text": "Noto'g'ri yurish"})
+                            await self.send(ws, self.room_state(room, client.side))
                             continue
                         g.apply(move)
                         await self.broadcast_state(room)
