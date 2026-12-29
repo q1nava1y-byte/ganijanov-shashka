@@ -32,7 +32,10 @@ from checkers import (
     parse_move_code, rc, square_name,
 )
 from server import start_in_loop
-from stats import format_history, format_stats, format_users, record_match, register_visitor, user_count
+from stats import (
+    format_history, format_leaderboard, format_stats, format_users,
+    record_match, register_visitor, user_count,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "games.json"
@@ -376,7 +379,7 @@ def help_text() -> str:
         f"👥 {format_users(user_count())} users\n\n"
         "Pastdagi tugmani bosing — Mini App ichida o'ynang: random raqib, "
         "@username orqali do'st, AI bilan o'ynash va chat.\n\n"
-        "📊 Statistika: /stat · Tarix: /history"
+        "📊 Statistika: /stat · Tarix: /history · 🏆 Liga: /top"
     )
 
 RULES_TEXT = """📜 Rus shashkasi qoidalari (8×8)
@@ -502,6 +505,11 @@ async def cmd_history(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     user = update.effective_user
     remember_user(user)
     await update.message.reply_text(format_history(user.id, 10), parse_mode=None)
+
+
+async def cmd_top(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    remember_user(update.effective_user)
+    await update.message.reply_text(format_leaderboard(50), parse_mode=None)
 
 
 async def cmd_restart(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -741,6 +749,7 @@ async def post_init(app: Application) -> None:
         BotCommand("start", "🎮 O'ynash"),
         BotCommand("stat", "📊 Statistika"),
         BotCommand("history", "📜 Duel tarixi"),
+        BotCommand("top", "🏆 Liga (1–50 o'rin)"),
     ])
 
 
@@ -779,6 +788,9 @@ def main() -> None:
     app.add_handler(CommandHandler("stat", cmd_stat))
     app.add_handler(CommandHandler("stats", cmd_stat))
     app.add_handler(CommandHandler("history", cmd_history))
+    app.add_handler(CommandHandler("top", cmd_top))
+    app.add_handler(CommandHandler("leaderboard", cmd_top))
+    app.add_handler(CommandHandler("liga", cmd_top))
     app.add_handler(CommandHandler("restart", cmd_restart))
     app.add_handler(CommandHandler("board", cmd_board))
     app.add_handler(CommandHandler("move", cmd_move))
