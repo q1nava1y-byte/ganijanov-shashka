@@ -365,24 +365,7 @@ async def maybe_solo_ai(session: dict, context: ContextTypes.DEFAULT_TYPE) -> No
 # Handlers
 # ---------------------------------------------------------------------------
 
-HELP_TEXT = """👋 Ganijanov Shashka botiga xush kelibsiz!
-
-Rus shashkasi (8×8), internet orqali ikki kishi o'ynaydi va ichida chat bor.
-
-🎮 Mini App: bot ichidagi ilovada random o'yinchi toping yoki do'stingizni @username bilan qidiring — katakli taxta, chat va duel statistikasi shu yerda.
-
-Sherigingiz bilan o'ynash:
-• Guruhda: botni guruhga qo'shing va /newgame yozing — ikkinchi kishi «⚪ Oq bo'lib o'ynash» tugmasini bosadi. Guruh chatining o'zi chat vazifasini bajaradi.
-• Shaxsiy chatda: ikkalangiz /start qiling, keyin /duel @sherig_username yozing. Bot har biringizga taxtani yuboradi, yozgan xabarlaringiz raqibga yetib boradi.
-
-Buyruqlar:
-• /move c3-d4 yoki shunchaki c3-d4 — kod bilan yurish.
-• /solo — AI'ga qarshi yolg'iz mashq.
-• /stat — yutgan/yutqazganlaringiz hisobi.
-• /history — duel tarixi.
-• /rules — qoidalar.
-
-Taxtadagi kataklarni bosib ham yurish mumkin: avval shashkani, keyin katakni tanlang."""
+HELP_TEXT = "🎮 Ganijanov Shashka\n\nPastdagi tugmani bosing — Mini App ichida o'ynang: random raqib, @username orqali do'st, AI bilan o'ynash va chat.\n\n📊 Statistika: /stat · Tarix: /history"
 
 RULES_TEXT = """📜 Rus shashkasi qoidalari (8×8)
 • Oddiy shashka faqat oldinga yuradi, lekin oldinga ham, orqaga ham yuta oladi.
@@ -402,34 +385,13 @@ def miniapp_markup() -> InlineKeyboardMarkup | None:
     if not url:
         return None
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("🎮 Mini App'da o'ynash", web_app=WebAppInfo(url=url))
+        InlineKeyboardButton("🎮 O'ynash", web_app=WebAppInfo(url=url))
     ]])
 
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    user = update.effective_user
-    remember_user(user)
+    remember_user(update.effective_user)
     await update.message.reply_text(HELP_TEXT, parse_mode=None, reply_markup=miniapp_markup())
-    args = context.args or []
-    if args and args[0].startswith("duel_"):
-        try:
-            inviter_id = int(args[0].split("_", 1)[1])
-            sender = user.full_name or "Do'stingiz"
-            await context.bot.send_message(
-                chat_id=inviter_id,
-                text=f"🎮 {sender} sizning taklifingiz orqali Mini App'ga kirdi! "
-                     "Mini App'ni ochib, u bilan o'ynang.",
-                reply_markup=miniapp_markup(),
-            )
-        except Exception:
-            pass
-    if update.effective_chat.type == "private" and user.username:
-        global BOT_USERNAME
-        if BOT_USERNAME:
-            await update.message.reply_text(
-                f"🔗 Sherigingizga ulanish havolasi: https://t.me/{BOT_USERNAME}?start=duel\n"
-                "U `/start` bosgach, siz `/duel @unin_username` yozing."
-            )
 
 
 async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -688,10 +650,7 @@ async def on_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     session = find_session_for_user(user.id, chat.id)
     if not session:
         if chat.type == "private":
-            await update.message.reply_text(
-                "Yordam uchun /help • Sherigingiz bilan o'ynash: /duel @username • "
-                "AI'ga qarshi: /solo"
-            )
+            await update.message.reply_text("🎮 O'ynash uchun /start")
         return
 
     side = side_of(session, user.id)
@@ -767,17 +726,9 @@ async def post_init(app: Application) -> None:
     )
     print(f"Mini App server: http://localhost:{port} | URL: {get_webapp_url() or 'sozlanmagan'}", flush=True)
     await app.bot.set_my_commands([
-        BotCommand("start", "Boshlash va yo'riqnoma"),
-        BotCommand("newgame", "Guruhda yangi o'yin"),
-        BotCommand("duel", "Shaxsiy duel: /duel @username"),
-        BotCommand("solo", "AI'ga qarshi o'ynash"),
-        BotCommand("stat", "Yutgan/yutqazganlar hisobi"),
-        BotCommand("history", "Duel tarixi"),
-        BotCommand("move", "Kod bilan yurish: /move c3-d4"),
-        BotCommand("board", "Taxtani qayta yuborish"),
-        BotCommand("restart", "Partiyani qayta boshlash"),
-        BotCommand("rules", "Qoidalar"),
-        BotCommand("help", "Yordam"),
+        BotCommand("start", "🎮 O'ynash"),
+        BotCommand("stat", "📊 Statistika"),
+        BotCommand("history", "📜 Duel tarixi"),
     ])
 
 
