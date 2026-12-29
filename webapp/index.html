@@ -26,22 +26,23 @@
     <section id="lobby" class="panel">
       <div class="lobby-hero">
         <div class="hero-icon">♟️</div>
-        <h1>Sherik toping va o'ynang</h1>
-        <p>Random o'yinchi bilan darhol tushingiz yoki do'stingizni @username orqali qidiring.</p>
+        <h1>O'ynashni boshlang</h1>
       </div>
 
       <button id="btn-random" class="btn btn-primary btn-lg">
-        🎲 Random o'yinchi topish
+        🎲 Random raqib topish
+      </button>
+      <button id="btn-ai" class="btn btn-secondary btn-lg ai-btn">
+        🤖 AI bilan o'ynash
       </button>
 
       <div class="divider"><span>yoki</span></div>
 
       <div class="search-box">
-        <label for="target">Do'stingizning Telegram username'i</label>
         <div class="input-row">
           <span class="at">@</span>
-          <input id="target" type="text" placeholder="username" autocomplete="off" autocapitalize="none" spellcheck="false">
-          <button id="btn-search" class="btn btn-secondary">🔎 Qidirish</button>
+          <input id="target" type="text" placeholder="Do'stingizning username'i" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <button id="btn-search" class="btn btn-secondary">🔎</button>
         </div>
       </div>
 
@@ -51,24 +52,12 @@
         <button id="btn-cancel" class="btn btn-ghost btn-sm">Bekor qilish</button>
       </div>
 
-      <div class="invite-box">
-        <div class="invite-title">Do'stingizni taklif qiling</div>
-        <p>Havolani yuboring — u shu yerdan sizga ulanadi.</p>
-        <button id="btn-invite" class="btn btn-outline btn-sm">🔗 Taklif havolasini nusxalash</button>
-      </div>
-
       <div id="stats-box" class="stats-box">
-        <div class="invite-title">📊 Mening duel statistikam</div>
+        <div class="invite-title">📊 Statistika</div>
         <div id="stats-numbers" class="stats-numbers">
           <span>🏆 0</span><span>❌ 0</span><span>🤝 0</span>
         </div>
-        <div id="stats-history" class="stats-history">Hali duel o'ynalmagan</div>
-      </div>
-
-      <div class="tips">
-        <div>⚡ Yutish majburiy, dama uzoqdan yutadi</div>
-        <div>📊 Har bir duel statistikaga yoziladi</div>
-        <div>💬 O'yin ichida chat mavjud</div>
+        <div id="stats-history" class="stats-history"></div>
       </div>
     </section>
 
@@ -106,8 +95,8 @@
         <button id="btn-leave" class="btn btn-danger btn-control">🚪 Chiqish</button>
       </div>
 
-      <div class="chat">
-        <div class="chat-title">💬 O'yin chat</div>
+      <div id="chat" class="chat">
+        <div class="chat-title">💬 Chat</div>
         <div id="chat-log" class="chat-log"></div>
         <div class="input-row chat-input-row">
           <input id="chat-text" type="text" placeholder="Xabar yozing…" maxlength="500">
