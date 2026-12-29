@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from aiohttp import WSMsgType, web
 
-from checkers import RED, WHITE, CheckersGame, parse_move_code
+from checkers import RED, WHITE, CheckersGame, choose_ai_move, parse_move_code
 from stats import format_stats, history_for, record_match, stats_for
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -89,6 +89,7 @@ class Room:
     red: Client
     white: Client
     game: CheckersGame = field(default_factory=CheckersGame)
+    ai: bool = False
     recorded: bool = False
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -109,12 +110,13 @@ class MiniAppServer:
     # -- helpers ------------------------------------------------------------
 
     @staticmethod
-    async def send(ws: web.WebSocketResponse, payload: dict) -> None:
-        if not ws.closed:
-            try:
-                await ws.send_json(payload)
-            except Exception:
-                pass
+    async def send(ws: web.WebSocketResponse | None, payload: dict) -> None:
+        if ws is None or ws.closed:
+            return
+        try:
+            await ws.send_json(payload)
+        except Exception:
+            pass
 
     @staticmethod
     def client_info(c: Client) -> dict:
@@ -246,20 +248,38 @@ class MiniAppServer:
 
     # -- room lifecycle -----------------------------------------------------
 
-    async def start_room(self, a: Client, b: Client) -> None:
+    async def join_ai(self, c: Client) -> None:
+        """Start a human (red) vs AI (white) game inside the Mini App."""
+        if c.game_key:
+            await self.send(c.ws, {"type": "toast", "text": "Avval joriy o'yindan chiqing"})
+            return
+        self.clear_search(c)
+        ai = Client(uid=-1, name="🤖 AI", username="", ws=None)
+        await self.start_room(c, ai, ai=True)
+
+    async def start_room(self, a: Client, b: Client, ai: bool = False) -> None:
         """a = red (initiator), b = white."""
-        key = self.make_key(a.uid, b.uid)
-        # Any old room for this pair had stale WebSocket objects; replace it cleanly.
+        key = f"ai:{a.uid}" if ai else self.make_key(a.uid, b.uid)
         self.rooms.pop(key, None)
-        room = Room(key=key, red=a, white=b)
+        room = Room(key=key, red=a, white=b, ai=ai)
         self.rooms[key] = room
-        a.game_key = b.game_key = key
-        a.side, b.side = RED, WHITE
-        for c, side in ((a, RED), (b, WHITE)):
-            await self.send(c.ws, {
+        a.game_key = key
+        a.side = RED
+        if not ai:
+            b.game_key = key
+            b.side = WHITE
+        await self.send(a.ws, {
+            "type": "match",
+            "opponent": self.client_info(b),
+            "you": RED,
+            "ai": ai,
+        })
+        if not ai:
+            await self.send(b.ws, {
                 "type": "match",
-                "opponent": self.client_info(b if side == RED else a),
-                "you": side,
+                "opponent": self.client_info(a),
+                "you": WHITE,
+                "ai": False,
             })
         await self.broadcast_state(room)
 
@@ -280,15 +300,36 @@ class MiniAppServer:
             },
             "legal": [{"path": list(m.path), "notation": m.notation()} for m in moves],
             "you": side,
+            "ai": room.ai,
         }
 
     async def broadcast_state(self, room: Room) -> None:
         await self.send(room.red.ws, self.room_state(room, RED))
         await self.send(room.white.ws, self.room_state(room, WHITE))
 
+    def maybe_ai(self, room: Room) -> None:
+        """Schedule an AI reply in AI mode when it is White's turn."""
+        if room.ai and not room.game.winner and room.game.turn == WHITE:
+            asyncio.create_task(self.run_ai(room))
+
+    async def run_ai(self, room: Room) -> None:
+        try:
+            async with room.lock:
+                while room.ai and not room.game.winner and room.game.turn == WHITE:
+                    await asyncio.sleep(0.25)
+                    move = await asyncio.to_thread(choose_ai_move, room.game, 0.45)
+                    if move is None:
+                        break
+                    room.game.apply(move)
+                    await self.broadcast_state(room)
+                    if room.game.winner:
+                        await self.finish_room(room)
+        except Exception:
+            pass
+
     async def finish_room(self, room: Room) -> None:
-        """Record the finished duel once and push updated stats to both players."""
-        if room.recorded or not room.game.winner:
+        """Record the finished human duel once and push updated stats to both players."""
+        if room.ai or room.recorded or not room.game.winner:
             return
         room.recorded = True
         try:
@@ -391,6 +432,8 @@ class MiniAppServer:
 
                 if typ == "random":
                     await self.join_random(client)
+                elif typ in ("ai", "solo"):
+                    await self.join_ai(client)
                 elif typ == "search":
                     await self.join_by_username(client, str(data.get("target", "")))
                 elif typ == "join":
@@ -435,12 +478,15 @@ class MiniAppServer:
                         await self.broadcast_state(room)
                         if g.winner:
                             await self.finish_room(room)
+                        else:
+                            self.maybe_ai(room)
                 elif typ == "rematch":
                     room = self.rooms.get(client.game_key or "")
                     if room and room.game.winner:
                         room.game = CheckersGame()
                         room.recorded = False
                         await self.broadcast_state(room)
+                        self.maybe_ai(room)
                 elif typ == "leave":
                     await self.disconnect(client)
                     break
