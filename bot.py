@@ -373,7 +373,7 @@ async def maybe_solo_ai(session: dict, context: ContextTypes.DEFAULT_TYPE) -> No
 def help_text() -> str:
     return (
         "🎮 Ganijanov Shashka\n\n"
-        f"👥 Botga {format_users(user_count())} kishi kirgan\n\n"
+        f"👥 {format_users(user_count())} users\n\n"
         "Pastdagi tugmani bosing — Mini App ichida o'ynang: random raqib, "
         "@username orqali do'st, AI bilan o'ynash va chat.\n\n"
         "📊 Statistika: /stat · Tarix: /history"
