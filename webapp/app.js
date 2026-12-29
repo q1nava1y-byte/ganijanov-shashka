@@ -14,7 +14,6 @@
   let toastTimer = null;
   let reconnectTimer = null;
 
-  const SYMBOLS = { r: '🔴', R: '♚', w: '⚪', W: '♔' };
   const LETTERS = 'ABCDEFGH';
 
   function haptic() {
@@ -118,6 +117,8 @@
         if (d.start_param && d.start_param.startsWith('duel_')) {
           send({ type: 'join', target: Number(d.start_param.split('_')[1]) });
         }
+        // If reconnecting after leaving/finishing a game, return to lobby.
+        if (!$('game').classList.contains('hidden') && !state) showLobby();
         break;
       case 'queue':
         if (d.status === 'idle') {
@@ -237,11 +238,21 @@
         const piece = g.board[sq];
         const el = cells[dr][dc];
         el.className = 'cell ' + (dark ? 'dark' : 'light');
-        el.textContent = dark ? (SYMBOLS[piece] || '') : '';
+        el.textContent = '';
         el.disabled = !dark || !isMyTurn;
 
-        if (dark && piece) {
-          el.classList.add(piece.toLowerCase() === 'r' ? 'piece-red' : 'piece-white');
+        if (dark && piece && piece !== '.') {
+          const disc = document.createElement('span');
+          disc.className = 'piece '
+            + (piece.toLowerCase() === 'r' ? 'piece-red' : 'piece-white')
+            + (piece === 'R' || piece === 'W' ? ' king' : '');
+          if (piece === 'R' || piece === 'W') {
+            const crown = document.createElement('span');
+            crown.className = 'crown';
+            crown.textContent = '♛';
+            disc.appendChild(crown);
+          }
+          el.appendChild(disc);
         }
         if (dark && lastPath.includes(sq)) el.classList.add('last-to');
         if (dark && partial.length && partial[partial.length - 1] === sq) {
@@ -330,7 +341,13 @@
     send({ type: 'cancel' });
   };
   $('btn-rematch').onclick = () => { haptic(); send({ type: 'rematch' }); };
-  $('btn-leave').onclick = () => { haptic(); send({ type: 'leave' }); };
+  $('btn-leave').onclick = () => {
+    haptic();
+    send({ type: 'leave' });
+    $('chat').classList.add('hidden');
+    showLobby();
+    if (ws) ws.close();
+  };
   $('btn-send').onclick = () => {
     const input = $('chat-text');
     const text = input.value.trim();
