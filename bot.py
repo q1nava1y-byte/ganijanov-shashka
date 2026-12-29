@@ -32,7 +32,7 @@ from checkers import (
     parse_move_code, rc, square_name,
 )
 from server import start_in_loop
-from stats import format_history, format_stats, record_match
+from stats import format_history, format_stats, format_users, record_match, register_visitor, user_count
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "games.json"
@@ -116,7 +116,12 @@ def user_info(user) -> dict:
 
 
 def remember_user(user) -> None:
-    if user.username:
+    if user and getattr(user, "id", None):
+        try:
+            register_visitor(user.id, user.full_name)
+        except (OSError, ValueError):
+            pass
+    if user and user.username:
         USERS[user.username.lower()] = {"chat_id": user.id, "name": user.full_name or user.username}
 
 
@@ -365,7 +370,14 @@ async def maybe_solo_ai(session: dict, context: ContextTypes.DEFAULT_TYPE) -> No
 # Handlers
 # ---------------------------------------------------------------------------
 
-HELP_TEXT = "🎮 Ganijanov Shashka\n\nPastdagi tugmani bosing — Mini App ichida o'ynang: random raqib, @username orqali do'st, AI bilan o'ynash va chat.\n\n📊 Statistika: /stat · Tarix: /history"
+def help_text() -> str:
+    return (
+        "🎮 Ganijanov Shashka\n\n"
+        f"👥 Botga {format_users(user_count())} kishi kirgan\n\n"
+        "Pastdagi tugmani bosing — Mini App ichida o'ynang: random raqib, "
+        "@username orqali do'st, AI bilan o'ynash va chat.\n\n"
+        "📊 Statistika: /stat · Tarix: /history"
+    )
 
 RULES_TEXT = """📜 Rus shashkasi qoidalari (8×8)
 • Oddiy shashka faqat oldinga yuradi, lekin oldinga ham, orqaga ham yuta oladi.
@@ -391,11 +403,11 @@ def miniapp_markup() -> InlineKeyboardMarkup | None:
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     remember_user(update.effective_user)
-    await update.message.reply_text(HELP_TEXT, parse_mode=None, reply_markup=miniapp_markup())
+    await update.message.reply_text(help_text(), parse_mode=None, reply_markup=miniapp_markup())
 
 
 async def cmd_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await update.message.reply_text(HELP_TEXT, parse_mode=None, reply_markup=miniapp_markup())
+    await update.message.reply_text(help_text(), parse_mode=None, reply_markup=miniapp_markup())
 
 
 async def cmd_rules(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
