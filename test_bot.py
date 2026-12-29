@@ -137,14 +137,14 @@ class TestBotFlow(unittest.TestCase):
             ctx = FakeContext()
             asyncio.run(bot.cmd_start(
                 FakeUpdate(FakeChat(900), user=FakeUser(900, "Aziz", "aziz")), ctx))
-            self.assertIn("👥 Botga 1 kishi kirgan", ctx.bot.sent[-1][1])
+            self.assertIn("👥 1 users", ctx.bot.sent[-1][1])
             asyncio.run(bot.cmd_start(
                 FakeUpdate(FakeChat(900), user=FakeUser(900, "Aziz", "aziz")), ctx))
-            self.assertIn("👥 Botga 1 kishi kirgan", ctx.bot.sent[-1][1])
+            self.assertIn("👥 1 users", ctx.bot.sent[-1][1])
             asyncio.run(bot.cmd_start(
                 FakeUpdate(FakeChat(901), user=FakeUser(901, "Bob", "bob")), ctx))
-            self.assertIn("👥 Botga 2 kishi kirgan", ctx.bot.sent[-1][1])
-            self.assertEqual(stats.format_users(7200), "7.2K")
+            self.assertIn("👥 2 users", ctx.bot.sent[-1][1])
+            self.assertEqual(stats.format_users(93902), "93 902")
         finally:
             if stats.STATS_FILE.exists():
                 stats.STATS_FILE.unlink()
