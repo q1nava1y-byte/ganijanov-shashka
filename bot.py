@@ -356,6 +356,40 @@ async def apply_move(
     await maybe_solo_ai(session, context)
 
 
+async def forfeit_unfinished(
+    session: dict, quitter_id: int, context: ContextTypes.DEFAULT_TYPE
+) -> None:
+    """Count abandoning an unfinished duel as a loss for the quitter."""
+    game = game_of(session)
+    if game.winner or session.get("recorded") or session["mode"] == "solo":
+        return
+    side = side_of(session, quitter_id)
+    if not side:
+        return
+    red_p = session["players"].get(RED)
+    white_p = session["players"].get(WHITE)
+    if not (red_p and white_p):
+        return
+    winner = WHITE if side == RED else RED
+    session["recorded"] = True
+    try:
+        record_match(
+            {"id": red_p["id"], "name": red_p["name"]},
+            {"id": white_p["id"], "name": white_p["name"]},
+            winner,
+            mode=session["mode"],
+            moves=len(session["moves"]),
+        )
+    except (OSError, ValueError):
+        pass
+    await notify_chat(
+        session,
+        "🚪 O'yinchi muddatidan oldin chiqdi — raqibga yutish hisoblandi. "
+        "Statistika: /stat · Liga: /top",
+        context,
+    )
+
+
 async def maybe_solo_ai(session: dict, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Only for /solo: AI plays the white side against the human player."""
     for _ in range(80):
@@ -429,6 +463,7 @@ async def cmd_newgame(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         )
         return
     if existing:
+        await forfeit_unfinished(existing, user.id, context)
         SESSIONS.pop(key, None)
     session = make_session(key, "group", chat.id, user_info(user), None)
     await send_board(session, chat.id, RED, context)
@@ -477,6 +512,9 @@ async def cmd_duel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await update.message.reply_text("O'zingiz bilan emas, /solo dan foydalaning 😊")
         return
     key = f"duel:{min(user.id, target['chat_id'])}:{max(user.id, target['chat_id'])}"
+    existing = SESSIONS.get(key)
+    if existing:
+        await forfeit_unfinished(existing, user.id, context)
     SESSIONS.pop(key, None)
     red_info = user_info(user)
     white_info = {"id": target["chat_id"], "name": target["name"], "username": target_name}
@@ -518,6 +556,7 @@ async def cmd_restart(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     if not session:
         await update.message.reply_text("Yangi o'yin uchun /newgame yozing.")
         return
+    await forfeit_unfinished(session, update.effective_user.id, context)
     session["game"] = CheckersGame().to_dict()
     session["partials"] = {"r": None, "w": None}
     session["moves"] = []
@@ -618,6 +657,7 @@ async def on_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             return
 
         if data == "new":
+            await forfeit_unfinished(session, user.id, context)
             session["game"] = CheckersGame().to_dict()
             session["partials"] = {"r": None, "w": None}
             session["moves"] = []
