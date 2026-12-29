@@ -5,7 +5,6 @@
 
   const params = new URLSearchParams(location.search);
   const devMode = params.get('dev') === '1';
-  const BOT_USERNAME = params.get('bot') || 'shashka_duel_bot';
 
   let ws = null;
   let me = null;
@@ -46,7 +45,7 @@
       `<span>🏆 ${s.wins || 0}</span><span>❌ ${s.losses || 0}</span><span>🤝 ${s.draws || 0}</span>`;
     const hist = d.history || [];
     if (!hist.length) {
-      $('stats-history').textContent = 'Hali duel o\'ynalmagan';
+      $('stats-history').textContent = '';
       return;
     }
     $('stats-history').innerHTML = hist.slice(0, 5).map(item => {
@@ -101,11 +100,11 @@
     partial = [];
   }
 
-  function showGame() {
+  function showGame(isAi) {
     $('lobby').classList.add('hidden');
     $('game').classList.remove('hidden');
     $('chat-log').innerHTML = '';
-    addMessage('Partiya boshlandi! Omad 🍀', 'sys');
+    if (!isAi) addMessage('Partiya boshlandi! Omad 🍀', 'sys');
   }
 
   function handle(d) {
@@ -142,7 +141,8 @@
         $('me-side').textContent = mySide === 'r' ? '🔴 Qizil' : '⚪ Oq';
         $('opp-side').textContent = mySide === 'r' ? '⚪ Oq' : '🔴 Qizil';
         $('queue-status').classList.add('hidden');
-        showGame();
+        $('chat').classList.toggle('hidden', !!d.ai);
+        showGame(d.ai);
         break;
       case 'state':
         state = d;
@@ -259,7 +259,7 @@
 
     const myName = mySide === 'r' ? '🔴' : '⚪';
     if (g.winner === 'draw') setStatus('🤝 Durang!');
-    else if (g.winner) setStatus(g.winner === mySide ? '🏆 Siz yutdingiz!' : '😢 Raqib yutdi');
+    else if (g.winner) setStatus(g.winner === mySide ? '🏆 Siz yutdingiz!' : (state.ai ? '😢 AI yutdi' : '😢 Raqib yutdi'));
     else setStatus(g.turn === mySide ? `▶️ Sizning navbatingiz ${myName}` : '⏳ Raqib navbati');
 
     $('counts').textContent = `🔴 ${redCount} · ⚪ ${whiteCount}`;
@@ -317,6 +317,7 @@
   // ---- controls ----------------------------------------------------------
 
   $('btn-random').onclick = () => { haptic(); send({ type: 'random' }); };
+  $('btn-ai').onclick = () => { haptic(); send({ type: 'ai' }); };
   $('btn-search').onclick = () => {
     haptic();
     const target = $('target').value.trim().replace(/^@/, '');
@@ -328,20 +329,6 @@
     $('queue-status').classList.add('hidden');
     send({ type: 'cancel' });
   };
-  $('btn-invite').onclick = async () => {
-    const link = `https://t.me/${BOT_USERNAME}?startapp=duel_${me ? me.id : ''}`;
-    try {
-      if (navigator.clipboard) await navigator.clipboard.writeText(link);
-      else { const ta = document.createElement('textarea'); ta.value = link; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-      toast('🔗 Taklif havolasi nusxalandi!');
-    } catch (_) {
-      toast(link);
-    }
-    if (tg && tg.openTelegramLink) {
-      // Keep the app open; user can paste the link in a chat.
-    }
-  };
-
   $('btn-rematch').onclick = () => { haptic(); send({ type: 'rematch' }); };
   $('btn-leave').onclick = () => { haptic(); send({ type: 'leave' }); };
   $('btn-send').onclick = () => {
