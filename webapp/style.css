@@ -113,6 +113,27 @@ input[type="text"]:focus { border-color: var(--accent); }
 .visitors { float: right; font-size: 12px; font-weight: 700; color: var(--accent); }
 .stats-history { font-size: 11px; color: var(--hint); line-height: 1.6; }
 .stats-history div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stats-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.details {
+  margin-top: 10px; padding: 10px; border-radius: 10px;
+  background: var(--card); border: 1px solid var(--border);
+  font-size: 12px; line-height: 1.6; white-space: pre-wrap;
+}
+.league {
+  margin-top: 10px; max-height: 320px; overflow-y: auto;
+  border-radius: 10px; background: var(--card); border: 1px solid var(--border);
+  padding: 6px 10px; font-size: 12px;
+}
+.league-title { font-weight: 800; margin: 6px 0 8px; font-size: 13px; }
+.league-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 2px; border-bottom: 1px solid var(--border);
+}
+.league-row:last-child { border-bottom: 0; }
+.league-rank { width: 26px; font-weight: 800; text-align: center; flex: none; }
+.league-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.league-pts { font-weight: 800; color: var(--accent); flex: none; }
+.league-sub { font-size: 10px; color: var(--hint); flex: none; }
 .tips { margin-top: 16px; display: grid; gap: 6px; font-size: 12px; color: var(--hint); }
 
 .players { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
