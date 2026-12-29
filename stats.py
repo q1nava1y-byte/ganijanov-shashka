@@ -49,21 +49,27 @@ def _user(data: dict, uid: int, name: str) -> dict:
 
 
 def record_match(red: dict, white: dict, winner: str, mode: str = "duel", moves: int = 0) -> dict:
-    """Record one finished human-vs-human match. winner: 'r', 'w', or 'draw'."""
+    """Record one finished match (human or AI). winner: 'r', 'w', or 'draw'."""
     data = load_stats()
-    r = _user(data, red["id"], red.get("name", "O'yinchi"))
-    w = _user(data, white["id"], white.get("name", "O'yinchi"))
+    r = _user(data, red["id"], red.get("name", "O'yinchi")) if int(red["id"]) > 0 else None
+    w = _user(data, white["id"], white.get("name", "O'yinchi")) if int(white["id"]) > 0 else None
     for u in (r, w):
-        u["games"] = u.get("games", 0) + 1
+        if u is not None:
+            u["games"] = u.get("games", 0) + 1
     if winner == "draw":
-        r["draws"] = r.get("draws", 0) + 1
-        w["draws"] = w.get("draws", 0) + 1
+        for u in (r, w):
+            if u is not None:
+                u["draws"] = u.get("draws", 0) + 1
     elif winner == "r":
-        r["wins"] = r.get("wins", 0) + 1
-        w["losses"] = w.get("losses", 0) + 1
+        if r is not None:
+            r["wins"] = r.get("wins", 0) + 1
+        if w is not None:
+            w["losses"] = w.get("losses", 0) + 1
     elif winner == "w":
-        w["wins"] = w.get("wins", 0) + 1
-        r["losses"] = r.get("losses", 0) + 1
+        if w is not None:
+            w["wins"] = w.get("wins", 0) + 1
+        if r is not None:
+            r["losses"] = r.get("losses", 0) + 1
     else:
         return data
 
@@ -151,6 +157,40 @@ def format_stats(uid: int, name: str | None = None) -> str:
     else:
         lines.append("Hali duel o'ynalmagan. Mini App'da o'ynab boshlang!")
     lines.append(f"👥 {format_users(user_count())} users")
+    return "\n".join(lines)
+
+
+def leaderboard(limit: int = 50) -> list[dict]:
+    """Top players ranked by league points (3 per win, 1 per draw)."""
+    users = load_stats().get("users", {})
+    rows = []
+    for uid, u in users.items():
+        wins = int(u.get("wins", 0))
+        losses = int(u.get("losses", 0))
+        draws = int(u.get("draws", 0))
+        games = int(u.get("games", 0))
+        points = wins * 3 + draws
+        rows.append({
+            "id": int(uid),
+            "name": u.get("name") or f"O'yinchi {uid}",
+            "games": games, "wins": wins, "losses": losses,
+            "draws": draws, "points": points,
+        })
+    rows.sort(key=lambda x: (-x["points"], -x["wins"], x["games"], x["name"].lower()))
+    return [{"rank": i + 1, **r} for i, r in enumerate(rows[:limit])]
+
+
+def format_leaderboard(limit: int = 50) -> str:
+    rows = leaderboard(limit)
+    if not rows:
+        return "🏆 Liga hali bo'sh. Birinchi bo'lib o'ynang!"
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    lines = [f"🏆 Liga jadvali (Top {limit})", "‑" * 24]
+    for r in rows:
+        lines.append(
+            f"{medals.get(r['rank'], str(r['rank']) + '.')} {r['name']} — "
+            f"{r['points']} pts · 🏆{r['wins']} ❌{r['losses']} 🤝{r['draws']}"
+        )
     return "\n".join(lines)
 
 
