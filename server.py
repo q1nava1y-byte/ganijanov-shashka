@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from aiohttp import WSMsgType, web
 
 from checkers import RED, WHITE, CheckersGame, choose_ai_move, parse_move_code
-from stats import format_stats, history_for, record_match, stats_for
+from stats import format_stats, format_users, history_for, record_match, register_visitor, stats_for, user_count
 
 BASE_DIR = Path(__file__).resolve().parent
 WEBAPP_DIR = BASE_DIR / "webapp"
@@ -348,6 +348,7 @@ class MiniAppServer:
                 "stats": stats_for(c.uid),
                 "history": history_for(c.uid, 5),
                 "summary": format_stats(c.uid, c.name),
+                "visitors": format_users(user_count()),
             })
 
     # -- websocket handler --------------------------------------------------
@@ -396,6 +397,10 @@ class MiniAppServer:
                         ws=ws,
                     )
                     self.clients[uid] = client
+                    try:
+                        register_visitor(uid, client.name)
+                    except (OSError, ValueError):
+                        pass
                     await self.send(ws, {
                         "type": "ready",
                         "user": self.client_info(client),
@@ -403,6 +408,7 @@ class MiniAppServer:
                         "stats": stats_for(uid),
                         "history": history_for(uid, 5),
                         "summary": format_stats(uid, client.name),
+                        "visitors": format_users(user_count()),
                     })
                     # Rejoin an active room if one exists.
                     for room in self.rooms.values():
