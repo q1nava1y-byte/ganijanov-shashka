@@ -60,6 +60,7 @@ h1 { font-size: 20px; margin: 8px 0 6px; }
 }
 .btn:active { transform: scale(.98); }
 .btn-lg { width: 100%; font-size: 15px; padding: 15px; }
+.ai-btn { margin-top: 10px; }
 .btn-primary { background: var(--accent); color: var(--accent-text); }
 .btn-secondary { background: var(--accent); color: var(--accent-text); white-space: nowrap; }
 .btn-outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
