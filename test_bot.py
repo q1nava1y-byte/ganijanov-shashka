@@ -128,6 +128,27 @@ class TestBotFlow(unittest.TestCase):
         session = bot.SESSIONS["solo:200:200"]
         self.assertEqual(bot.game_of(session).ply, 2)
 
+    def test_start_shows_visitor_counter(self):
+        import stats
+        stats.STATS_FILE = Path(__file__).with_name("test_visitors.json")
+        if stats.STATS_FILE.exists():
+            stats.STATS_FILE.unlink()
+        try:
+            ctx = FakeContext()
+            asyncio.run(bot.cmd_start(
+                FakeUpdate(FakeChat(900), user=FakeUser(900, "Aziz", "aziz")), ctx))
+            self.assertIn("👥 Botga 1 kishi kirgan", ctx.bot.sent[-1][1])
+            asyncio.run(bot.cmd_start(
+                FakeUpdate(FakeChat(900), user=FakeUser(900, "Aziz", "aziz")), ctx))
+            self.assertIn("👥 Botga 1 kishi kirgan", ctx.bot.sent[-1][1])
+            asyncio.run(bot.cmd_start(
+                FakeUpdate(FakeChat(901), user=FakeUser(901, "Bob", "bob")), ctx))
+            self.assertIn("👥 Botga 2 kishi kirgan", ctx.bot.sent[-1][1])
+            self.assertEqual(stats.format_users(7200), "7.2K")
+        finally:
+            if stats.STATS_FILE.exists():
+                stats.STATS_FILE.unlink()
+
     def test_duel_stats_and_history(self):
         import stats
         stats.STATS_FILE = Path(__file__).with_name("test_stats.json")
