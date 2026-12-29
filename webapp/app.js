@@ -15,6 +15,7 @@
   let reconnectTimer = null;
   let reconnectAttempts = 0;
   let pendingMove = false;
+  let lastSummary = '';
 
   const LETTERS = 'ABCDEFGH';
 
@@ -46,8 +47,41 @@
     }
   }
 
+  function renderLeague(rows) {
+    const el = $('league');
+    if (!rows || !rows.length) {
+      el.textContent = '🏆 Liga hali bo\'sh — birinchi bo\'lib o\'ynang!';
+      return;
+    }
+    const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
+    el.innerHTML = '<div class="league-title">🏆 Liga jadvali (1–50)</div>';
+    for (const r of rows.slice(0, 50)) {
+      const div = document.createElement('div');
+      div.className = 'league-row';
+      const rank = document.createElement('span');
+      rank.className = 'league-rank';
+      rank.textContent = medals[r.rank] || `${r.rank}.`;
+      const name = document.createElement('span');
+      name.className = 'league-name';
+      name.textContent = r.name;
+      const sub = document.createElement('span');
+      sub.className = 'league-sub';
+      sub.textContent = `🏆${r.wins} ❌${r.losses}`;
+      const pts = document.createElement('span');
+      pts.className = 'league-pts';
+      pts.textContent = `${r.points} pts`;
+      div.append(rank, name, sub, pts);
+      el.appendChild(div);
+    }
+  }
+
   function renderStats(d) {
     if (d.visitors) $('visitors').textContent = `👥 ${d.visitors} users`;
+    if (d.summary) {
+      lastSummary = d.summary;
+      $('stats-details').textContent = lastSummary;
+    }
+    if (d.leaderboard) renderLeague(d.leaderboard);
     const s = d.stats || {};
     $('stats-numbers').innerHTML =
       `<span>🏆 ${s.wins || 0}</span><span>❌ ${s.losses || 0}</span><span>🤝 ${s.draws || 0}</span>`;
@@ -374,6 +408,15 @@
   $('btn-cancel').onclick = () => {
     $('queue-status').classList.add('hidden');
     send({ type: 'cancel' });
+  };
+  $('btn-stats').onclick = () => {
+    haptic();
+    $('stats-details').classList.toggle('hidden');
+    if (lastSummary) $('stats-details').textContent = lastSummary;
+  };
+  $('btn-league').onclick = () => {
+    haptic();
+    $('league').classList.toggle('hidden');
   };
   $('btn-rematch').onclick = () => { haptic(); send({ type: 'rematch' }); };
   $('btn-leave').onclick = () => {
