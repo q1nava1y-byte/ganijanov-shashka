@@ -47,6 +47,7 @@
   }
 
   function renderStats(d) {
+    if (d.visitors) $('visitors').textContent = `👥 ${d.visitors}`;
     const s = d.stats || {};
     $('stats-numbers').innerHTML =
       `<span>🏆 ${s.wins || 0}</span><span>❌ ${s.losses || 0}</span><span>🤝 ${s.draws || 0}</span>`;
