@@ -232,6 +232,24 @@ class TestBotFlow(unittest.TestCase):
         self.assertGreater(len(ctx.bot.sent), sent_before)
         self.assertTrue(any("Salom sherik!" in s[1] and s[0] == 21 for s in ctx.bot.sent))
 
+    def test_top_league(self):
+        import stats
+        stats.STATS_FILE = Path(__file__).with_name("test_league.json")
+        if stats.STATS_FILE.exists():
+            stats.STATS_FILE.unlink()
+        try:
+            stats.record_match({"id": 70, "name": "Aziz"}, {"id": 71, "name": "Bob"}, "r")
+            stats.record_match({"id": 71, "name": "Bob"}, {"id": 70, "name": "Aziz"}, "draw")
+            ctx = FakeContext()
+            asyncio.run(bot.cmd_top(FakeUpdate(FakeChat(70), user=FakeUser(70, "Aziz")), ctx))
+            text = ctx.bot.sent[-1][1]
+            self.assertIn("Liga jadvali", text)
+            self.assertIn("Aziz", text)
+            self.assertIn("4 pts", text)
+        finally:
+            if stats.STATS_FILE.exists():
+                stats.STATS_FILE.unlink()
+
     def test_restart(self):
         ctx = FakeContext()
         upd = FakeUpdate(FakeChat(300), user=FakeUser(300, "Aziz", "aziz"))
