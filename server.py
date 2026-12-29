@@ -21,7 +21,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from aiohttp import WSMsgType, web
 
 from checkers import RED, WHITE, CheckersGame, choose_ai_move, parse_move_code
-from stats import format_stats, format_users, history_for, record_match, register_visitor, stats_for, user_count
+from stats import (
+    format_stats, format_users, history_for, leaderboard, record_match,
+    register_visitor, stats_for, user_count,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 WEBAPP_DIR = BASE_DIR / "webapp"
@@ -328,8 +331,8 @@ class MiniAppServer:
             pass
 
     async def finish_room(self, room: Room) -> None:
-        """Record the finished human duel once and push updated stats to both players."""
-        if room.ai or room.recorded or not room.game.winner:
+        """Record the finished match (including AI games) and push updated stats."""
+        if room.recorded or not room.game.winner:
             return
         room.recorded = True
         try:
@@ -349,6 +352,7 @@ class MiniAppServer:
                 "history": history_for(c.uid, 5),
                 "summary": format_stats(c.uid, c.name),
                 "visitors": format_users(user_count()),
+                "leaderboard": leaderboard(50),
             })
 
     # -- websocket handler --------------------------------------------------
@@ -409,6 +413,7 @@ class MiniAppServer:
                         "history": history_for(uid, 5),
                         "summary": format_stats(uid, client.name),
                         "visitors": format_users(user_count()),
+                        "leaderboard": leaderboard(50),
                     })
                     # Rejoin an active room if one exists.
                     for room in self.rooms.values():
