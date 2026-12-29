@@ -201,6 +201,30 @@ class TestMiniApp(unittest.IsolatedAsyncioTestCase):
             if stats.STATS_FILE.exists():
                 stats.STATS_FILE.unlink()
 
+    async def test_leave_midgame_counts_as_loss(self):
+        import stats
+        stats.STATS_FILE = Path(__file__).with_name("test_stats_forfeit.json")
+        if stats.STATS_FILE.exists():
+            stats.STATS_FILE.unlink()
+        try:
+            a = await self.connect(81, "Aziz", "aziz")
+            b = await self.connect(82, "Bob", "bob")
+            await a.send_json({"type": "random"})
+            await b.send_json({"type": "random"})
+            await self.recv_type(a, "match")
+            await self.recv_type(b, "match")
+            await a.send_json({"type": "leave"})
+            s = await self.recv_type(b, "stats")
+            self.assertEqual(s["stats"]["wins"], 1)
+            left = await self.recv_type(b, "opponent_left")
+            self.assertIn("Aziz", left["text"])
+            self.assertEqual(stats.stats_for(81)["losses"], 1)
+            self.assertEqual(stats.stats_for(82)["wins"], 1)
+            await b.close()
+        finally:
+            if stats.STATS_FILE.exists():
+                stats.STATS_FILE.unlink()
+
     async def test_search_by_username(self):
         a = await self.connect(10, "Aziz", "aziz")
         b = await self.connect(11, "Bob", "bob")
