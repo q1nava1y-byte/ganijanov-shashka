@@ -171,6 +171,36 @@ class TestMiniApp(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(st1["ai"], True)
         await a.close()
 
+    async def test_ai_game_counts_in_stats_and_league(self):
+        import stats
+        stats.STATS_FILE = Path(__file__).with_name("test_stats_ai.json")
+        if stats.STATS_FILE.exists():
+            stats.STATS_FILE.unlink()
+        try:
+            a = await self.connect(61, "Aziz", "aziz")
+            await a.send_json({"type": "ai"})
+            await self.recv_type(a, "match")
+            await self.recv_type(a, "state")
+            room = self.app_server.rooms["ai:61"]
+            board = [None] * 64
+            board[parse_square("c3")] = "r"
+            board[parse_square("d4")] = "w"
+            room.game.board = tuple(board)
+            room.game.turn = RED
+            room.game.winner = None
+            await a.send_json({"type": "move", "path": [parse_square("c3"), parse_square("e5")]})
+            st = await self.recv_state(a, lambda m: m["game"]["winner"] is not None)
+            self.assertEqual(st["game"]["winner"], RED)
+            s = await self.recv_type(a, "stats")
+            self.assertEqual(s["stats"]["wins"], 1)
+            self.assertEqual(s["stats"]["losses"], 0)
+            board_rows = s["leaderboard"]
+            self.assertTrue(any(r["id"] == 61 and r["points"] == 3 for r in board_rows))
+            await a.close()
+        finally:
+            if stats.STATS_FILE.exists():
+                stats.STATS_FILE.unlink()
+
     async def test_search_by_username(self):
         a = await self.connect(10, "Aziz", "aziz")
         b = await self.connect(11, "Bob", "bob")
