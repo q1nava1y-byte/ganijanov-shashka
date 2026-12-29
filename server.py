@@ -330,16 +330,17 @@ class MiniAppServer:
         except Exception:
             pass
 
-    async def finish_room(self, room: Room) -> None:
-        """Record the finished match (including AI games) and push updated stats."""
-        if room.recorded or not room.game.winner:
+    async def finish_room(self, room: Room, winner_override: str | None = None) -> None:
+        """Record the finished match (including AI games and forfeits) and push stats."""
+        winner = winner_override or room.game.winner
+        if room.recorded or not winner:
             return
         room.recorded = True
         try:
             record_match(
                 self.client_info(room.red),
                 self.client_info(room.white),
-                room.game.winner,
+                winner,
                 mode="miniapp",
                 moves=room.game.ply,
             )
@@ -512,12 +513,17 @@ class MiniAppServer:
         if client.uid in self.clients and self.clients[client.uid] is client:
             self.clients.pop(client.uid, None)
         key = client.game_key
+        side = client.side
         client.game_key = None
         client.side = None
         room = self.rooms.get(key or "")
         if room:
             self.rooms.pop(key, None)
             other = room.white if client.uid == room.red.uid else room.red
+            # Leaving before the game ends counts as a forfeit (loss for leaver).
+            if not room.game.winner and side in (RED, WHITE):
+                winner = WHITE if side == RED else RED
+                await self.finish_room(room, winner_override=winner)
             if other.uid in self.clients and other.game_key == key:
                 other.game_key = None
                 other.side = None
