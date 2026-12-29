@@ -13,6 +13,8 @@
   let partial = [];       // selected path during multi-capture
   let toastTimer = null;
   let reconnectTimer = null;
+  let reconnectAttempts = 0;
+  let pendingMove = false;
 
   const LETTERS = 'ABCDEFGH';
 
@@ -33,7 +35,13 @@
   function send(obj) {
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(obj));
+      if (obj.type === 'move') {
+        setTimeout(() => {
+          if (pendingMove) { pendingMove = false; render(); }
+        }, 5000);
+      }
     } else {
+      pendingMove = false;
       toast('Ulanish yo‘q, qayta ulanishni kuting…');
     }
   }
@@ -70,6 +78,7 @@
     $('connection').className = 'pill pill-off';
 
     ws.onopen = () => {
+      reconnectAttempts = 0;
       send({
         type: 'auth',
         initData: tg ? tg.initData || '' : '',
@@ -81,8 +90,11 @@
     ws.onclose = () => {
       $('connection').textContent = 'Uzildi · qayta ulanmoqda';
       $('connection').className = 'pill pill-off';
+      pendingMove = false;
+      reconnectAttempts++;
+      const delay = Math.min(1500 * reconnectAttempts, 10000);
       clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(connect, 1500);
+      reconnectTimer = setTimeout(connect, delay);
     };
     ws.onmessage = (ev) => {
       let d;
@@ -97,12 +109,16 @@
     state = null;
     mySide = null;
     partial = [];
+    pendingMove = false;
+    $('chat').classList.add('hidden');
   }
 
   function showGame(isAi) {
     $('lobby').classList.add('hidden');
     $('game').classList.remove('hidden');
     $('chat-log').innerHTML = '';
+    partial = [];
+    pendingMove = false;
     if (!isAi) addMessage('Partiya boshlandi! Omad 🍀', 'sys');
   }
 
@@ -117,8 +133,9 @@
         if (d.start_param && d.start_param.startsWith('duel_')) {
           send({ type: 'join', target: Number(d.start_param.split('_')[1]) });
         }
-        // If reconnecting after leaving/finishing a game, return to lobby.
-        if (!$('game').classList.contains('hidden') && !state) showLobby();
+        // Server has no room after a restart/sleep: clear any stale board and
+        // return to lobby. If a room still exists, `match` arrives right after.
+        showLobby();
         break;
       case 'queue':
         if (d.status === 'idle') {
@@ -148,15 +165,19 @@
       case 'state':
         state = d;
         partial = [];
+        pendingMove = false;
         render();
         break;
       case 'chat':
         addMessage(`${d.from}: ${d.text}`, 'other');
         break;
       case 'toast':
+        if (d.text && d.text.includes('Noto\'g\'ri')) { pendingMove = false; render(); }
         toast(d.text);
         break;
       case 'error':
+        pendingMove = false;
+        render();
         toast(d.text);
         break;
       case 'opponent_left':
@@ -239,7 +260,7 @@
         const el = cells[dr][dc];
         el.className = 'cell ' + (dark ? 'dark' : 'light');
         el.textContent = '';
-        el.disabled = !dark || !isMyTurn;
+        el.disabled = !dark || !isMyTurn || pendingMove;
 
         if (dark && piece && piece !== '.') {
           const disc = document.createElement('span');
@@ -277,6 +298,13 @@
     $('me-dot').className = 'dot' + (!g.winner && g.turn === mySide ? ' active' : '');
     $('opp-dot').className = 'dot' + (!g.winner && g.turn !== mySide ? ' active' : '');
     $('partial-hint').classList.toggle('hidden', partial.length === 0);
+    if (partial.length) {
+      const capture = state.legal.some(m =>
+        m.path.length > 2 && partial.every((s, i) => m.path[i] === s));
+      $('partial-hint').textContent = capture
+        ? 'Yutishni davom ettiring 🎯'
+        : 'Yurish katakini tanlang 🟢';
+    }
     $('btn-rematch').classList.toggle('hidden', !g.winner);
     $('btn-leave').classList.toggle('wide', !g.winner);
   }
@@ -285,7 +313,11 @@
     haptic();
     const [r, c] = displayToRC(dr, dc);
     const sq = r * 8 + c;
-    if (!state || state.game.winner) return;
+    if (!state || state.game.winner || pendingMove) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      toast('Ulanish uzildi · qayta ulanmoqda…');
+      return;
+    }
     if (state.game.turn !== mySide) { toast('Hozir raqib navbati ⏳'); return; }
     const legal = state.legal || [];
 
@@ -296,7 +328,9 @@
         return;
       }
       if (cands.length === 1 && cands[0].path.length === 2) {
+        pendingMove = true;
         send({ type: 'move', path: cands[0].path });
+        render();
         return;
       }
       partial = [sq];
@@ -319,10 +353,10 @@
     if (done) {
       const path = done.path.slice();
       partial = [];
+      pendingMove = true;
       send({ type: 'move', path });
-    } else {
-      render();
     }
+    render();
   }
 
   // ---- controls ----------------------------------------------------------
