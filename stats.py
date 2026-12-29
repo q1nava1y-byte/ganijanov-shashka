@@ -98,12 +98,8 @@ def user_count() -> int:
 
 
 def format_users(count: int) -> str:
-    """Compact counter like '7K' / '1.2K' for large numbers."""
-    if count >= 1000000:
-        return f"{count / 1000000:.1f}".rstrip("0").rstrip(".") + "M"
-    if count >= 1000:
-        return f"{count / 1000:.1f}".rstrip("0").rstrip(".") + "K"
-    return str(count)
+    """Readable number with space thousands separator, like '93 902'."""
+    return f"{int(count):,}".replace(",", " ")
 
 
 def stats_for(uid: int) -> dict:
@@ -154,7 +150,7 @@ def format_stats(uid: int, name: str | None = None) -> str:
             lines.append(f"• {when} · {opp['name']} — {outcome_for(uid, item)}")
     else:
         lines.append("Hali duel o'ynalmagan. Mini App'da o'ynab boshlang!")
-    lines.append(f"👥 Jami foydalanuvchilar: {format_users(user_count())}")
+    lines.append(f"👥 {format_users(user_count())} users")
     return "\n".join(lines)
 
 
