@@ -47,6 +47,7 @@ class TestMiniApp(unittest.IsolatedAsyncioTestCase):
         })
         ready = await ws.receive_json()
         assert ready["type"] == "ready", ready
+        self.assertIn("visitors", ready)
         return ws
 
     async def recv_type(self, ws, typ, timeout=3):
