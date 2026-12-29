@@ -155,6 +155,21 @@ class TestMiniApp(unittest.IsolatedAsyncioTestCase):
             if stats.STATS_FILE.exists():
                 stats.STATS_FILE.unlink()
 
+    async def test_ai_game_replies_and_hides_chat(self):
+        a = await self.connect(51, "Aziz", "aziz")
+        await a.send_json({"type": "ai"})
+        await self.recv_type(a, "match")
+        st0 = await self.recv_type(a, "state")
+        self.assertTrue(st0["ai"])
+        self.assertEqual(st0["game"]["turn"], RED)
+
+        path = [parse_square("c3"), parse_square("d4")]
+        await a.send_json({"type": "move", "path": path})
+        st1 = await self.recv_state(a, lambda m: m["game"]["ply"] == 2)
+        self.assertEqual(st1["game"]["turn"], RED)
+        self.assertEqual(st1["ai"], True)
+        await a.close()
+
     async def test_search_by_username(self):
         a = await self.connect(10, "Aziz", "aziz")
         b = await self.connect(11, "Bob", "bob")
