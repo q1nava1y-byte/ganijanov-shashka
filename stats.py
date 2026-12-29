@@ -15,7 +15,7 @@ MAX_HISTORY = 200
 
 
 def empty_stats() -> dict:
-    return {"users": {}, "history": []}
+    return {"users": {}, "history": [], "visitors": {}}
 
 
 def load_stats() -> dict:
@@ -24,6 +24,8 @@ def load_stats() -> dict:
             data = json.loads(STATS_FILE.read_text(encoding="utf-8"))
             if isinstance(data, dict) and isinstance(data.get("users"), dict) \
                     and isinstance(data.get("history"), list):
+                if not isinstance(data.get("visitors"), dict):
+                    data["visitors"] = {}
                 return data
         except (OSError, ValueError):
             pass
@@ -78,6 +80,32 @@ def record_match(red: dict, white: dict, winner: str, mode: str = "duel", moves:
     return data
 
 
+def register_visitor(uid: int, name: str | None = None) -> int:
+    """Register a unique user who opened the bot/Mini App; return total visitors."""
+    if not uid or int(uid) < 0:
+        return user_count()
+    data = load_stats()
+    key = str(int(uid))
+    if key not in data["visitors"]:
+        data["visitors"][key] = {"name": name or "", "ts": int(time.time())}
+        save_stats(data)
+        return len(data["visitors"])
+    return len(data["visitors"])
+
+
+def user_count() -> int:
+    return len(load_stats().get("visitors", {}))
+
+
+def format_users(count: int) -> str:
+    """Compact counter like '7K' / '1.2K' for large numbers."""
+    if count >= 1000000:
+        return f"{count / 1000000:.1f}".rstrip("0").rstrip(".") + "M"
+    if count >= 1000:
+        return f"{count / 1000:.1f}".rstrip("0").rstrip(".") + "K"
+    return str(count)
+
+
 def stats_for(uid: int) -> dict:
     data = load_stats()
     return dict(data["users"].get(str(int(uid)), {
@@ -125,7 +153,8 @@ def format_stats(uid: int, name: str | None = None) -> str:
             when = datetime.fromtimestamp(item["ts"]).strftime("%d.%m %H:%M")
             lines.append(f"• {when} · {opp['name']} — {outcome_for(uid, item)}")
     else:
-        lines.append("Hali duel o'ynalmagan. Mini App'da yoki /duel bilan boshlang!")
+        lines.append("Hali duel o'ynalmagan. Mini App'da o'ynab boshlang!")
+    lines.append(f"👥 Jami foydalanuvchilar: {format_users(user_count())}")
     return "\n".join(lines)
 
 
