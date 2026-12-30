@@ -3,71 +3,152 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1e40af">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%232563eb'/><text x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>G</text></svg>">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230f766e'/><text x='32' y='46' font-size='40' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>G</text></svg>">
   <title>Ganijanov Shashka</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app">
     <header class="header">
       <div class="brand">
-        <span class="logo">G</span>
+        <span class="logo" id="logo">G</span>
         <div>
-          <div class="brand-title">Ganijanov Shashka</div>
-          <div class="brand-sub">Rus 8×8 · onlayn duel</div>
+          <div class="brand-title">Ganijanov <span>Shashka</span></div>
+          <div class="brand-sub">Rus 8×8 · onlayn duel · <b id="visitors-top">👥 0</b></div>
         </div>
       </div>
       <span id="connection" class="pill pill-off">Ulanmoqda…</span>
     </header>
 
-    <!-- LOBBY -->
-    <section id="lobby" class="panel">
-      <div class="lobby-hero">
-        <div class="hero-icon">♟️</div>
-        <h1>O'ynashni boshlang</h1>
+    <!-- ================= O'YIN / LOBBY ================= -->
+    <section id="lobby" class="tab-page">
+      <div class="hero-card">
+        <div class="hero-glow"></div>
+        <div class="hero-emoji">♟️</div>
+        <h1>Shashka o'yinchisi</h1>
+        <p>Tasodifiy raqib · aqlli bot · do'stlar bilan duel</p>
+        <button id="btn-random" class="btn btn-hero">
+          <span class="btn-main">▶ O'YNASH</span>
+          <span class="btn-sub">Tasodifiy raqib topiladi</span>
+        </button>
       </div>
 
-      <button id="btn-random" class="btn btn-primary btn-lg">
-        🎲 Random raqib topish
-      </button>
-      <button id="btn-ai" class="btn btn-secondary btn-lg ai-btn">
-        🤖 AI bilan o'ynash
-      </button>
-
-      <div class="divider"><span>yoki</span></div>
-
-      <div class="search-box">
-        <div class="input-row">
+      <div class="card">
+        <button id="btn-ai" class="mode-row">
+          <span class="mode-icon bot">🤖</span>
+          <span class="mode-copy">
+            <b>BOT BILAN O'YNASH</b>
+            <small>Juda aqlli · yutsangiz +3 liga ochko</small>
+          </span>
+          <span class="mode-arrow">›</span>
+        </button>
+        <div class="mode-sep"></div>
+        <div class="mode-row mode-static">
+          <span class="mode-icon friend">👥</span>
+          <span class="mode-copy">
+            <b>DO'ST BILAN O'YNASH</b>
+            <small>Username orqali taklif qiling</small>
+          </span>
+        </div>
+        <div class="input-row friend-input">
           <span class="at">@</span>
           <input id="target" type="text" placeholder="Do'stingizning username'i" autocomplete="off" autocapitalize="none" spellcheck="false">
-          <button id="btn-search" class="btn btn-secondary">🔎</button>
+          <button id="btn-search" class="btn btn-cta">Taklif</button>
         </div>
       </div>
 
       <div id="queue-status" class="queue-status hidden">
         <div class="spinner"></div>
         <span id="queue-text">O'yinchi qidirilmoqda…</span>
-        <button id="btn-cancel" class="btn btn-ghost btn-sm">Bekor qilish</button>
+        <button id="btn-cancel" class="btn btn-ghost btn-sm">Bekor</button>
       </div>
 
-      <div id="stats-box" class="stats-box">
-        <div class="invite-title">📊 Statistika <span id="visitors" class="visitors">👥 0</span></div>
+      <div class="card online-card">
+        <div class="card-head">
+          <span>🟢 Hozir onlayn <em id="online-count">0</em></span>
+          <button id="btn-dnd" class="toggle" type="button" aria-pressed="false">
+            <span class="toggle-dot"></span> Bezovta qilmang
+          </button>
+        </div>
+        <div id="online-list" class="online-list"></div>
+      </div>
+
+      <div id="stats-box" class="card stats-box">
+        <div class="card-head">
+          <span>📊 Statistika</span>
+          <span id="visitors" class="visitors">👥 0 users</span>
+        </div>
         <div id="stats-numbers" class="stats-numbers">
           <span>🏆 0</span><span>❌ 0</span><span>🤝 0</span>
         </div>
         <div id="stats-history" class="stats-history"></div>
-        <div class="stats-actions">
-          <button id="btn-stats" class="btn btn-ghost btn-sm">📊 Batafsil</button>
-          <button id="btn-league" class="btn btn-ghost btn-sm">🏆 Liga 1–50</button>
-        </div>
-        <div id="stats-details" class="details hidden"></div>
-        <div id="league" class="league hidden"></div>
       </div>
     </section>
 
-    <!-- GAME -->
+    <!-- ================= REYTING ================= -->
+    <section id="rating" class="tab-page hidden">
+      <div class="section-title">🏆 Reyting</div>
+      <div class="segmented" id="rating-tabs">
+        <button class="seg active" data-period="week">Shu hafta</button>
+        <button class="seg" data-period="all">Barcha vaqt</button>
+      </div>
+      <div id="weekly-info" class="card reward-card">
+        <div class="reward-head">🎁 Haftalik sovg'alar</div>
+        <div class="reward-note" id="weekly-timer">Har 7 kunda noldan boshlanadi</div>
+        <div class="reward-grid">
+          <div><b>🥇 400</b><small>1-o'rin</small></div>
+          <div><b>🥈 200</b><small>2–3-o'rin</small></div>
+          <div><b>🏅 100</b><small>4–10-o'rin</small></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>Liga jadvali (1–50)</span><span class="pts-label">ochko</span></div>
+        <div id="league" class="league"></div>
+      </div>
+    </section>
+
+    <!-- ================= DO'KON ================= -->
+    <section id="shop" class="tab-page hidden">
+      <div class="section-title">🎨 Do'kon</div>
+      <div class="segmented" id="shop-tabs">
+        <button class="seg active" data-cat="board">Taxtalar</button>
+        <button class="seg" data-cat="piece">Shashka</button>
+        <button class="seg" data-cat="frame">Ramkalar</button>
+      </div>
+      <div id="shop-grid" class="shop-grid"></div>
+      <p class="shop-note">Barcha bezaklar bepul — tanlang va darhol qo'llaniladi ✨</p>
+    </section>
+
+    <!-- ================= PROFIL / STATISTIKA ================= -->
+    <section id="profile" class="tab-page hidden">
+      <div class="section-title">📊 Profil</div>
+      <div class="card profile-card">
+        <div class="profile-top">
+          <span class="logo profile-logo" id="profile-logo">G</span>
+          <div>
+            <div class="profile-name" id="profile-name">O'yinchi</div>
+            <div class="brand-sub" id="profile-sub">👥 0 users</div>
+          </div>
+        </div>
+        <div id="stats-numbers-2" class="stats-numbers big">
+          <span>🏆 0</span><span>❌ 0</span><span>🤝 0</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>🕘 Duel tarixi</span></div>
+        <div id="stats-history-2" class="stats-history"></div>
+        <button id="btn-stats" class="btn btn-ghost wide-btn">📊 Batafsil statistika</button>
+        <div id="stats-details" class="details hidden"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>🏆 Liga (Top 50)</span></div>
+        <button id="btn-league" class="btn btn-ghost wide-btn">Jadvalni ochish</button>
+      </div>
+    </section>
+
+    <!-- ================= GAME ================= -->
     <section id="game" class="panel hidden">
       <div class="players">
         <div class="player">
@@ -106,13 +187,21 @@
         <div id="chat-log" class="chat-log"></div>
         <div class="input-row chat-input-row">
           <input id="chat-text" type="text" placeholder="Xabar yozing…" maxlength="500">
-          <button id="btn-send" class="btn btn-secondary btn-sm">Yuborish</button>
+          <button id="btn-send" class="btn btn-cta btn-sm">Yuborish</button>
         </div>
       </div>
     </section>
 
+    <!-- ================= BOTTOM NAV ================= -->
+    <nav id="tabbar" class="tabbar">
+      <button class="tab active" data-tab="lobby"><span>🎮</span>O'yin</button>
+      <button class="tab" data-tab="rating"><span>🏆</span>Reyting</button>
+      <button class="tab" data-tab="shop"><span>🎨</span>Do'kon</button>
+      <button class="tab" data-tab="profile"><span>📊</span>Profil</button>
+    </nav>
+
     <div id="toast" class="toast hidden"></div>
   </div>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>

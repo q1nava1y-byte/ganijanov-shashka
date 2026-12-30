@@ -16,8 +16,34 @@
   let reconnectAttempts = 0;
   let pendingMove = false;
   let lastSummary = '';
+  let allTimeRows = [];
+  let weeklyRows = [];
+  let onlineUsers = [];
+  let dnd = false;
+  let ratingPeriod = 'week';
+  let shopCat = 'board';
 
   const LETTERS = 'ABCDEFGH';
+
+  const SHOP = {
+    board: [
+      { id: 'emerald', name: 'Zumarrad', dark: '#12695c', light: '#dff5ee', icon: '🌿' },
+      { id: 'royal',   name: 'Shohona',  dark: '#4c3b8c', light: '#e9e2fb', icon: '👑' },
+      { id: 'sunset',  name: 'Quyosh',   dark: '#a84b32', light: '#fbe2d0', icon: '🌅' },
+      { id: 'classic', name: 'Klassik',  dark: '#43607a', light: '#e6edf5', icon: '♟️' },
+    ],
+    piece: [
+      { id: 'glossy', name: 'Yaltiroq', icon: '🔴' },
+      { id: 'pearl',  name: 'Marvarid', icon: '⚪' },
+      { id: 'gold',   name: 'Oltin',    icon: '🟡' },
+    ],
+    frame: [
+      { id: 'teal',   name: 'Firuza',   bg: 'linear-gradient(135deg,#14b8a6,#0d9488)', icon: 'G' },
+      { id: 'gold',   name: 'Oltin',    bg: 'linear-gradient(135deg,#f7c34c,#f59e0b)', icon: 'G' },
+      { id: 'violet', name: 'Binafsha', bg: 'linear-gradient(135deg,#a78bfa,#7c3aed)', icon: 'G' },
+      { id: 'rose',   name: 'Atirgul',  bg: 'linear-gradient(135deg,#fda4af,#e11d48)', icon: 'G' },
+    ],
+  };
 
   function haptic() {
     try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); } catch (_) {}
@@ -37,9 +63,7 @@
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(obj));
       if (obj.type === 'move') {
-        setTimeout(() => {
-          if (pendingMove) { pendingMove = false; render(); }
-        }, 5000);
+        setTimeout(() => { if (pendingMove) { pendingMove = false; render(); } }, 5000);
       }
     } else {
       pendingMove = false;
@@ -47,14 +71,102 @@
     }
   }
 
-  function renderLeague(rows) {
+  // ---- theme / shop ------------------------------------------------------
+
+  function saved(key, fallback) {
+    try { return localStorage.getItem('gs_' + key) || fallback; } catch (_) { return fallback; }
+  }
+  function applyTheme(key, value) {
+    document.body.dataset[key] = value;
+    try { localStorage.setItem('gs_' + key, value); } catch (_) {}
+  }
+  function renderShop() {
+    const grid = $('shop-grid');
+    grid.innerHTML = '';
+    for (const item of SHOP[shopCat]) {
+      const active = saved(shopCat, shopCat === 'board' ? 'emerald' : shopCat === 'piece' ? 'glossy' : 'teal') === item.id;
+      const btn = document.createElement('button');
+      btn.className = 'shop-item' + (active ? ' active' : '');
+      const prev = document.createElement('div');
+      prev.className = 'shop-preview';
+      if (shopCat === 'board') {
+        prev.innerHTML = `<div class="mini-board" style="--sw-dark:${item.dark};--sw-light:${item.light}">`
+          + '<i class="d"></i><i class="l"></i><i class="l"></i><i class="d"></i>'
+          + '<i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i>'
+          + '<i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i>'
+          + '<i class="d"></i><i class="l"></i><i class="l"></i><i class="d"></i></div>'
+          + `<span class="mini-disc" style="left:22%;top:44%;background:radial-gradient(circle at 30% 25%,#ff8080,#e11d48 55%,#881337);border:1px solid #7f1d1d"></span>`
+          + `<span class="mini-disc" style="right:22%;bottom:44%;background:radial-gradient(circle at 30% 25%,#fff,#e2e8f0 55%,#94a3b8);border:1px solid #cbd5e1"></span>`;
+      } else if (shopCat === 'piece') {
+        prev.innerHTML = `<span class="mini-disc" style="left:28%;background:radial-gradient(circle at 30% 25%,#ff8080,#e11d48 55%,#881337);border:2px solid #7f1d1d"></span>`
+          + `<span class="mini-disc" style="right:28%;background:radial-gradient(circle at 30% 25%,#fff,#e2e8f0 55%,#94a3b8);border:2px solid #cbd5e1"></span>`;
+        if (item.id === 'gold') {
+          prev.querySelectorAll('.mini-disc')[0].style.background = 'radial-gradient(circle at 30% 25%,#ffd27a,#d97706 55%,#78350f)';
+          prev.querySelectorAll('.mini-disc')[1].style.background = 'radial-gradient(circle at 30% 25%,#fffbeb,#fcd34d 55%,#b45309)';
+        }
+      } else {
+        prev.innerHTML = `<div class="shop-frame" style="background:${item.bg}">${item.icon}</div>`;
+      }
+      const name = document.createElement('div');
+      name.className = 'shop-name';
+      name.textContent = `${item.icon} ${item.name}`;
+      const badge = document.createElement('div');
+      badge.className = 'shop-badge';
+      badge.textContent = active ? '✓ Ishlatilmoqda' : 'Bepul · Tanlash';
+      btn.append(prev, name, badge);
+      btn.onclick = () => {
+        haptic();
+        applyTheme(shopCat, item.id);
+        renderShop();
+        toast(`${item.name} tanlandi ✨`);
+      };
+      grid.appendChild(btn);
+    }
+  }
+
+  // ---- tabs --------------------------------------------------------------
+
+  const TABS = ['lobby', 'rating', 'shop', 'profile'];
+  function showTab(name) {
+    if (!TABS.includes(name)) name = 'lobby';
+    for (const t of TABS) $(t).classList.toggle('hidden', t !== name);
+    document.querySelectorAll('#tabbar .tab').forEach(b =>
+      b.classList.toggle('active', b.dataset.tab === name));
+    if (name === 'shop') renderShop();
+    if (name === 'rating') renderLeague();
+  }
+  document.querySelectorAll('#tabbar .tab').forEach(btn => {
+    btn.onclick = () => { haptic(); showTab(btn.dataset.tab); };
+  });
+  document.querySelectorAll('#rating-tabs .seg').forEach(btn => {
+    btn.onclick = () => {
+      haptic();
+      ratingPeriod = btn.dataset.period;
+      document.querySelectorAll('#rating-tabs .seg').forEach(b => b.classList.toggle('active', b === btn));
+      $('weekly-info').classList.toggle('hidden', ratingPeriod !== 'week');
+      renderLeague();
+    };
+  });
+  document.querySelectorAll('#shop-tabs .seg').forEach(btn => {
+    btn.onclick = () => {
+      haptic();
+      shopCat = btn.dataset.cat;
+      document.querySelectorAll('#shop-tabs .seg').forEach(b => b.classList.toggle('active', b === btn));
+      renderShop();
+    };
+  });
+
+  // ---- league / stats ----------------------------------------------------
+
+  function renderLeague() {
     const el = $('league');
+    const rows = ratingPeriod === 'week' ? weeklyRows : allTimeRows;
+    el.innerHTML = '';
     if (!rows || !rows.length) {
-      el.textContent = '🏆 Liga hali bo\'sh — birinchi bo\'lib o\'ynang!';
+      el.innerHTML = '<div class="league-empty">🏆 Hali natijalar yo‘q — birinchi bo‘lib o‘ynang!</div>';
       return;
     }
     const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
-    el.innerHTML = '<div class="league-title">🏆 Liga jadvali (1–50)</div>';
     for (const r of rows.slice(0, 50)) {
       const div = document.createElement('div');
       div.className = 'league-row';
@@ -75,22 +187,23 @@
     }
   }
 
-  function renderStats(d) {
-    if (d.visitors) $('visitors').textContent = `👥 ${d.visitors} users`;
-    if (d.summary) {
-      lastSummary = d.summary;
-      $('stats-details').textContent = lastSummary;
-    }
-    if (d.leaderboard) renderLeague(d.leaderboard);
-    const s = d.stats || {};
-    $('stats-numbers').innerHTML =
-      `<span>🏆 ${s.wins || 0}</span><span>❌ ${s.losses || 0}</span><span>🤝 ${s.draws || 0}</span>`;
-    const hist = d.history || [];
-    if (!hist.length) {
-      $('stats-history').textContent = '';
-      return;
-    }
-    $('stats-history').innerHTML = hist.slice(0, 5).map(item => {
+  function weeklyCountdown() {
+    const now = new Date();
+    const next = new Date(now);
+    next.setDate(now.getDate() + (7 - now.getDay()) % 7 || 7);
+    next.setHours(0, 0, 0, 0);
+    const left = Math.max(0, Math.floor((next - now) / 1000));
+    const d = Math.floor(left / 86400);
+    const h = Math.floor((left % 86400) / 3600);
+    const m = Math.floor((left % 3600) / 60);
+    $('weekly-timer').textContent = `Yangilanishiga ${d} kun ${h} soat ${m} daqiqa · hafta oxirida sovg'alar beriladi`;
+  }
+  weeklyCountdown();
+  setInterval(weeklyCountdown, 60000);
+
+  function historyHtml(hist) {
+    if (!hist || !hist.length) return '';
+    return hist.slice(0, 8).map(item => {
       const opp = item.red && me && item.red.id === me.id ? item.white : item.red;
       let res = '🤝 Durang';
       if (item.winner !== 'draw') {
@@ -104,6 +217,65 @@
       return div.outerHTML;
     }).join('');
   }
+
+  function renderStats(d) {
+    if (d.visitors) {
+      $('visitors').textContent = `👥 ${d.visitors} users`;
+      $('visitors-top').textContent = `👥 ${d.visitors}`;
+      $('profile-sub').textContent = `👥 ${d.visitors} users`;
+    }
+    if (d.summary) {
+      lastSummary = d.summary;
+      $('stats-details').textContent = lastSummary;
+    }
+    if (d.leaderboard) allTimeRows = d.leaderboard;
+    if (d.weekly_leaderboard) weeklyRows = d.weekly_leaderboard;
+    renderLeague();
+    const s = d.stats || {};
+    const nums = `<span>🏆 ${s.wins || 0}</span><span>❌ ${s.losses || 0}</span><span>🤝 ${s.draws || 0}</span>`;
+    $('stats-numbers').innerHTML = nums;
+    $('stats-numbers-2').innerHTML = nums;
+    const html = historyHtml(d.history || []);
+    $('stats-history').innerHTML = html;
+    $('stats-history-2').innerHTML = html || '<div>Hali duel o\'ynalmagan</div>';
+  }
+
+  function renderOnline() {
+    $('online-count').textContent = String(onlineUsers.length);
+    const list = $('online-list');
+    list.innerHTML = '';
+    if (!onlineUsers.length) {
+      list.innerHTML = '<div class="online-empty">Hozircha boshqa o\'yinchi yo\'q</div>';
+      return;
+    }
+    for (const u of onlineUsers.slice(0, 12)) {
+      if (me && u.id === me.id) continue;
+      const row = document.createElement('div');
+      row.className = 'online-row';
+      const av = document.createElement('span');
+      av.className = 'avatar';
+      av.textContent = (u.name || 'O')[0].toUpperCase();
+      const nm = document.createElement('span');
+      nm.className = 'online-name';
+      nm.textContent = u.name;
+      const sub = document.createElement('small');
+      sub.textContent = u.username ? '@' + u.username : 'onlayn';
+      nm.appendChild(sub);
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-cta btn-sm';
+      btn.textContent = 'Taklif';
+      btn.onclick = () => {
+        haptic();
+        if (u.username) send({ type: 'search', target: '@' + u.username });
+        else send({ type: 'join', target: u.id });
+      };
+      row.append(av, nm, btn);
+      list.appendChild(row);
+    }
+    if (!list.children.length) list.innerHTML = '<div class="online-empty">Boshqa o\'yinchi yo\'q</div>';
+  }
+
+  // ---- websocket ---------------------------------------------------------
 
   function connect() {
     clearTimeout(reconnectTimer);
@@ -139,18 +311,21 @@
   }
 
   function showLobby() {
-    $('lobby').classList.remove('hidden');
     $('game').classList.add('hidden');
+    $('tabbar').classList.remove('hidden');
+    showTab('lobby');
     state = null;
     mySide = null;
     partial = [];
     pendingMove = false;
     $('chat').classList.add('hidden');
+    render();
   }
 
   function showGame(isAi) {
-    $('lobby').classList.add('hidden');
+    for (const t of TABS) $(t).classList.add('hidden');
     $('game').classList.remove('hidden');
+    $('tabbar').classList.add('hidden');
     $('chat-log').innerHTML = '';
     partial = [];
     pendingMove = false;
@@ -164,19 +339,25 @@
         $('connection').textContent = 'Onlayn ✅';
         $('connection').className = 'pill pill-on';
         $('me-name').textContent = me.name;
+        $('profile-name').textContent = me.name;
         if (d.stats) renderStats(d);
+        if (d.online) { onlineUsers = d.online; renderOnline(); }
         if (d.start_param && d.start_param.startsWith('duel_')) {
           send({ type: 'join', target: Number(d.start_param.split('_')[1]) });
         }
-        // Server has no room after a restart/sleep: clear any stale board and
-        // return to lobby. If a room still exists, `match` arrives right after.
         showLobby();
         break;
+      case 'online':
+        onlineUsers = d.users || [];
+        renderOnline();
+        break;
+      case 'dnd':
+        dnd = !!d.value;
+        $('btn-dnd').setAttribute('aria-pressed', String(dnd));
+        toast(dnd ? 'Bezovta qilmang yoqildi 🔕' : 'Takliflar qayta yoqildi 🔔');
+        break;
       case 'queue':
-        if (d.status === 'idle') {
-          $('queue-status').classList.add('hidden');
-          break;
-        }
+        if (d.status === 'idle') { $('queue-status').classList.add('hidden'); break; }
         $('queue-status').classList.remove('hidden');
         $('queue-text').textContent = d.status === 'random'
           ? 'Tasodifiy o\'yinchi qidirilmoqda…'
@@ -186,7 +367,7 @@
         renderStats(d);
         break;
       case 'invite':
-        toast(d.text || `${d.from.name} sizni chaqirmoqda`);
+        toast(d.text || `${d.from ? d.from.name : "O'yinchi"} sizni chaqirmoqda`);
         break;
       case 'match':
         mySide = d.you;
@@ -240,9 +421,7 @@
     for (let dc = 0; dc < 9; dc++) {
       const el = document.createElement(dr === 0 || dc === 0 ? 'div' : 'button');
       el.className = 'cell';
-      if (dr > 0 && dc > 0) {
-        el.addEventListener('click', () => onSquare(dr - 1, dc - 1));
-      }
+      if (dr > 0 && dc > 0) el.addEventListener('click', () => onSquare(dr - 1, dc - 1));
       boardEl.appendChild(el);
       cells[dr][dc] = el;
     }
@@ -259,7 +438,6 @@
     const flip = mySide === 'w';
     const headers = flip ? 'HGFEDCBA' : LETTERS;
 
-    // column headers
     cells[0][0].className = 'cell coord';
     cells[0][0].textContent = '';
     for (let dc = 1; dc <= 8; dc++) {
@@ -316,9 +494,7 @@
         } else if (dark && partial.length === 0 && sources.has(sq)) {
           el.classList.add('selectable');
         }
-        if (dark && targets.has(sq)) {
-          el.classList.add(captureTarget ? 'target-capture' : 'target');
-        }
+        if (dark && targets.has(sq)) el.classList.add(captureTarget ? 'target-capture' : 'target');
         if (piece === 'r' || piece === 'R') redCount++;
         if (piece === 'w' || piece === 'W') whiteCount++;
       }
@@ -398,6 +574,7 @@
 
   $('btn-random').onclick = () => { haptic(); send({ type: 'random' }); };
   $('btn-ai').onclick = () => { haptic(); send({ type: 'ai' }); };
+  $('btn-dnd').onclick = () => { haptic(); send({ type: 'dnd', value: !dnd }); };
   $('btn-search').onclick = () => {
     haptic();
     const target = $('target').value.trim().replace(/^@/, '');
@@ -414,10 +591,7 @@
     $('stats-details').classList.toggle('hidden');
     if (lastSummary) $('stats-details').textContent = lastSummary;
   };
-  $('btn-league').onclick = () => {
-    haptic();
-    $('league').classList.toggle('hidden');
-  };
+  $('btn-league').onclick = () => { haptic(); showTab('rating'); };
   $('btn-rematch').onclick = () => { haptic(); send({ type: 'rematch' }); };
   $('btn-leave').onclick = () => {
     haptic();
@@ -436,5 +610,9 @@
   };
   $('chat-text').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-send').click(); });
 
+  applyTheme('board', saved('board', 'emerald'));
+  applyTheme('piece', saved('piece', 'glossy'));
+  applyTheme('frame', saved('frame', 'teal'));
+  renderShop();
   connect();
 })();
