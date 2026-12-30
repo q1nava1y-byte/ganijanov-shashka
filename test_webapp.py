@@ -225,6 +225,39 @@ class TestMiniApp(unittest.IsolatedAsyncioTestCase):
             if stats.STATS_FILE.exists():
                 stats.STATS_FILE.unlink()
 
+    async def test_online_list_and_dnd(self):
+        a = await self.connect(91, "Aziz", "aziz")
+        on = await self.recv_type(a, "online")
+        self.assertIn(91, [u["id"] for u in on["users"]])
+        b = await self.connect(92, "Bob", "bob")
+        on2 = await self.recv_type(a, "online")
+        self.assertIn(92, [u["id"] for u in on2["users"]])
+        await b.send_json({"type": "dnd", "value": True})
+        on3 = await self.recv_type(a, "online")
+        self.assertNotIn(92, [u["id"] for u in on3["users"]])
+        await a.send_json({"type": "search", "target": "@bob"})
+        blocked = await self.recv_type(a, "toast")
+        self.assertIn("bezovta qilmang", blocked["text"])
+        await a.close()
+        await b.close()
+
+    async def test_weekly_leaderboard_in_ready(self):
+        import stats
+        stats.STATS_FILE = Path(__file__).with_name("test_stats_week.json")
+        if stats.STATS_FILE.exists():
+            stats.STATS_FILE.unlink()
+        try:
+            stats.record_match({"id": 95, "name": "Aziz"}, {"id": 96, "name": "Bob"}, "r")
+            ws = await self.session.ws_connect(self.url)
+            await ws.send_json({"type": "auth", "devUid": 95, "devName": "Aziz", "devUsername": "aziz"})
+            ready = await self.recv_type(ws, "ready")
+            self.assertTrue(any(r["id"] == 95 and r["points"] == 3 for r in ready["weekly_leaderboard"]))
+            self.assertIn("online", ready)
+            await ws.close()
+        finally:
+            if stats.STATS_FILE.exists():
+                stats.STATS_FILE.unlink()
+
     async def test_search_by_username(self):
         a = await self.connect(10, "Aziz", "aziz")
         b = await self.connect(11, "Bob", "bob")

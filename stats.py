@@ -180,6 +180,53 @@ def leaderboard(limit: int = 50) -> list[dict]:
     return [{"rank": i + 1, **r} for i, r in enumerate(rows[:limit])]
 
 
+def week_start_ts() -> int:
+    """Unix timestamp of the current week's Monday 00:00 (local time)."""
+    now = datetime.now()
+    monday = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    from datetime import timedelta
+    monday -= timedelta(days=monday.weekday())
+    return int(monday.timestamp())
+
+
+def weekly_leaderboard(limit: int = 50) -> list[dict]:
+    """Top players ranked by points earned since Monday 00:00."""
+    since = week_start_ts()
+    scores: dict[int, dict] = {}
+    for item in load_stats().get("history", []):
+        if int(item.get("ts", 0)) < since:
+            continue
+        winner = item.get("winner")
+        red = item.get("red", {})
+        white = item.get("white", {})
+        for part in (red, white):
+            uid = int(part.get("id", 0))
+            if uid <= 0:
+                continue
+            row = scores.setdefault(uid, {
+                "id": uid, "name": part.get("name") or f"O'yinchi {uid}",
+                "wins": 0, "losses": 0, "draws": 0, "points": 0,
+            })
+            if part.get("name"):
+                row["name"] = part["name"]
+        if winner == "draw":
+            for uid in (int(red.get("id", 0)), int(white.get("id", 0))):
+                if uid in scores:
+                    scores[uid]["draws"] += 1
+                    scores[uid]["points"] += 1
+        elif winner in ("r", "w"):
+            win_uid = int(red.get("id", 0)) if winner == "r" else int(white.get("id", 0))
+            lose_uid = int(white.get("id", 0)) if winner == "r" else int(red.get("id", 0))
+            if win_uid in scores:
+                scores[win_uid]["wins"] += 1
+                scores[win_uid]["points"] += 3
+            if lose_uid in scores:
+                scores[lose_uid]["losses"] += 1
+    rows = list(scores.values())
+    rows.sort(key=lambda x: (-x["points"], -x["wins"], x["name"].lower()))
+    return [{"rank": i + 1, **r} for i, r in enumerate(rows[:limit])]
+
+
 def format_leaderboard(limit: int = 50) -> str:
     rows = leaderboard(limit)
     if not rows:

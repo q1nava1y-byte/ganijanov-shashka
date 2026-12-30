@@ -23,7 +23,7 @@ from aiohttp import WSMsgType, web
 from checkers import RED, WHITE, CheckersGame, choose_ai_move, parse_move_code
 from stats import (
     format_stats, format_users, history_for, leaderboard, record_match,
-    register_visitor, stats_for, user_count,
+    register_visitor, stats_for, user_count, weekly_leaderboard,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -84,6 +84,7 @@ class Client:
     game_key: str | None = None
     side: str | None = None
     searching: str | None = None       # "random" | "user:<name>" | "join:<uid>"
+    dnd: bool = False                  # "Bezovta qilmang" mode
 
 
 @dataclass
@@ -125,6 +126,18 @@ class MiniAppServer:
     def client_info(c: Client) -> dict:
         return {"id": c.uid, "name": c.name, "username": c.username}
 
+    def online_users(self) -> list[dict]:
+        """Players currently in the Mini App and available for an invite."""
+        return [
+            self.client_info(c) for c in self.clients.values()
+            if not c.dnd and c.game_key is None
+        ]
+
+    async def broadcast_online(self) -> None:
+        payload = {"type": "online", "users": self.online_users()}
+        for c in list(self.clients.values()):
+            await self.send(c.ws, payload)
+
     def free_client(self, c: Client) -> bool:
         return c.uid in self.clients and c.game_key is None
 
@@ -154,18 +167,24 @@ class MiniAppServer:
         c.searching = None
 
     async def try_random(self) -> None:
-        while len(self.random_queue) >= 2:
-            a_uid = self.random_queue.pop(0)
-            b_uid = self.random_queue.pop(0)
+        available = [
+            uid for uid in self.random_queue
+            if (c := self.clients.get(uid)) and c.game_key is None and not c.dnd
+        ]
+        for a_uid, b_uid in zip(available[::2], available[1::2]):
             a, b = self.clients.get(a_uid), self.clients.get(b_uid)
             if a and b and a.game_key is None and b.game_key is None:
                 a.searching = b.searching = None
+                self.random_queue = [uid for uid in self.random_queue if uid not in (a_uid, b_uid)]
                 await self.start_room(a, b)
                 return
 
     async def join_random(self, c: Client) -> None:
         if c.game_key:
             await self.send(c.ws, {"type": "toast", "text": "Siz allaqachon o'yindasiz"})
+            return
+        if c.dnd:
+            await self.send(c.ws, {"type": "toast", "text": "Bezovta qilmang rejimini o'chiring 🔔"})
             return
         self.clear_search(c)
         if c.uid in self.random_queue:
@@ -186,7 +205,13 @@ class MiniAppServer:
         self.clear_search(c)
         other = self.find_client_by_name(target)
         if other and other.uid != c.uid and self.free_client(other):
+            if other.dnd:
+                await self.send(c.ws, {"type": "toast", "text": "Bu o'yinchi bezovta qilmang rejimida 🔕"})
+                return
             await self.start_room(c, other)
+            return
+        if other and other.dnd:
+            await self.send(c.ws, {"type": "toast", "text": "Bu o'yinchi bezovta qilmang rejimida 🔕"})
             return
         # Remember who is looking for whom: either side searching triggers the match.
         self.search_by_name[target] = c.uid
@@ -210,7 +235,13 @@ class MiniAppServer:
         self.clear_search(c)
         other = self.clients.get(target_uid)
         if other and other.uid != c.uid and self.free_client(other):
+            if other.dnd:
+                await self.send(c.ws, {"type": "toast", "text": "Bu o'yinchi bezovta qilmang rejimida 🔕"})
+                return
             await self.start_room(c, other)
+            return
+        if other and other.dnd:
+            await self.send(c.ws, {"type": "toast", "text": "Bu o'yinchi bezovta qilmang rejimida 🔕"})
             return
         self.join_by_uid[target_uid] = c.uid
         c.searching = f"join:{target_uid}"
@@ -228,7 +259,7 @@ class MiniAppServer:
 
     async def on_search_triggered(self, c: Client) -> None:
         """When a client becomes available, check if someone was waiting for them."""
-        if c.game_key or c.searching:
+        if c.game_key or c.searching or c.dnd:
             return
         target_name = (c.username or "").lower()
         if target_name and target_name in self.search_by_name:
@@ -354,6 +385,7 @@ class MiniAppServer:
                 "summary": format_stats(c.uid, c.name),
                 "visitors": format_users(user_count()),
                 "leaderboard": leaderboard(50),
+                "weekly_leaderboard": weekly_leaderboard(50),
             })
 
     # -- websocket handler --------------------------------------------------
@@ -415,7 +447,10 @@ class MiniAppServer:
                         "summary": format_stats(uid, client.name),
                         "visitors": format_users(user_count()),
                         "leaderboard": leaderboard(50),
+                        "weekly_leaderboard": weekly_leaderboard(50),
+                        "online": self.online_users(),
                     })
+                    await self.broadcast_online()
                     # Rejoin an active room if one exists.
                     for room in self.rooms.values():
                         if room.red.uid == uid or room.white.uid == uid:
@@ -456,6 +491,10 @@ class MiniAppServer:
                 elif typ == "cancel":
                     self.clear_search(client)
                     await self.send(client.ws, {"type": "queue", "status": "idle"})
+                elif typ == "dnd":
+                    client.dnd = bool(data.get("value"))
+                    await self.send(client.ws, {"type": "dnd", "value": client.dnd})
+                    await self.broadcast_online()
                 elif typ == "chat":
                     text = str(data.get("text", "")).strip()[:500]
                     room = self.rooms.get(client.game_key or "")
@@ -512,6 +551,7 @@ class MiniAppServer:
         self.clear_search(client)
         if client.uid in self.clients and self.clients[client.uid] is client:
             self.clients.pop(client.uid, None)
+        await self.broadcast_online()
         key = client.game_key
         side = client.side
         client.game_key = None
