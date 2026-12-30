@@ -27,21 +27,33 @@
 
   const SHOP = {
     board: [
-      { id: 'emerald', name: 'Zumarrad', dark: '#12695c', light: '#dff5ee', icon: '🌿' },
-      { id: 'royal',   name: 'Shohona',  dark: '#4c3b8c', light: '#e9e2fb', icon: '👑' },
-      { id: 'sunset',  name: 'Quyosh',   dark: '#a84b32', light: '#fbe2d0', icon: '🌅' },
-      { id: 'classic', name: 'Klassik',  dark: '#43607a', light: '#e6edf5', icon: '♟️' },
+      { id: 'royal',   name: 'Shohona',  dark: '#4C3B8C', light: '#E6E1F3' },
+      { id: 'emerald', name: 'Zumarrad', dark: '#12695C', light: '#DFF5EE' },
+      { id: 'sunset',  name: 'Quyosh',   dark: '#A84B32', light: '#FBE2D0' },
+      { id: 'classic', name: 'Klassik',  dark: '#43607A', light: '#E6EDF5' },
     ],
     piece: [
-      { id: 'glossy', name: 'Yaltiroq', icon: '🔴' },
-      { id: 'pearl',  name: 'Marvarid', icon: '⚪' },
-      { id: 'gold',   name: 'Oltin',    icon: '🟡' },
+      { id: 'glossy', name: 'Yaltiroq', red: 'red', white: 'white' },
+      { id: 'pearl',  name: 'Marvarid', red: 'red', white: 'pearl' },
+      { id: 'gold',   name: 'Oltin',    red: 'gold', white: 'gold' },
     ],
     frame: [
-      { id: 'teal',   name: 'Firuza',   bg: 'linear-gradient(135deg,#14b8a6,#0d9488)', icon: 'G' },
-      { id: 'gold',   name: 'Oltin',    bg: 'linear-gradient(135deg,#f7c34c,#f59e0b)', icon: 'G' },
-      { id: 'violet', name: 'Binafsha', bg: 'linear-gradient(135deg,#a78bfa,#7c3aed)', icon: 'G' },
-      { id: 'rose',   name: 'Atirgul',  bg: 'linear-gradient(135deg,#fda4af,#e11d48)', icon: 'G' },
+      { id: 'gold',   name: 'Oltin ramka',    bg: 'radial-gradient(circle at 30% 25%,#FFE9AE,#D5AF6B 55%,#8C6A34)', icon: 'G' },
+      { id: 'violet', name: 'Binafsha ramka', bg: 'radial-gradient(circle at 30% 25%,#C9B8FF,#7655F5 55%,#4A2DB0)', icon: 'G' },
+      { id: 'rose',   name: 'Atirgul ramka',  bg: 'radial-gradient(circle at 30% 25%,#F9C4D9,#C24A78 55%,#7A2148)', icon: 'G' },
+      { id: 'teal',   name: 'Firuza ramka',   bg: 'radial-gradient(circle at 30% 25%,#A6F5E5,#14B8A6 55%,#0B6F66)', icon: 'G' },
+    ],
+    emoji: [
+      { id: 'none',   name: 'Sodda',     badge: '♟️' },
+      { id: 'crown',  name: 'Toj',       badge: '👑' },
+      { id: 'fire',   name: 'Olov',      badge: '🔥' },
+      { id: 'star',   name: 'Yulduz',    badge: '⭐' },
+    ],
+    heart: [
+      { id: 'lime',   name: 'Yashil yurak',  color: '#D4F53C' },
+      { id: 'rose',   name: 'Pushti yurak',  color: '#F472B6' },
+      { id: 'gold',   name: 'Oltin yurak',   color: '#E8C88B' },
+      { id: 'violet', name: 'Binafsha',      color: '#9A7CFF' },
     ],
   };
 
@@ -83,8 +95,9 @@
   function renderShop() {
     const grid = $('shop-grid');
     grid.innerHTML = '';
+    const defaults = { board: 'royal', piece: 'glossy', frame: 'gold', emoji: 'none', heart: 'lime' };
     for (const item of SHOP[shopCat]) {
-      const active = saved(shopCat, shopCat === 'board' ? 'emerald' : shopCat === 'piece' ? 'glossy' : 'teal') === item.id;
+      const active = saved(shopCat, defaults[shopCat]) === item.id;
       const btn = document.createElement('button');
       btn.className = 'shop-item' + (active ? ' active' : '');
       const prev = document.createElement('div');
@@ -95,21 +108,21 @@
           + '<i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i>'
           + '<i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i>'
           + '<i class="d"></i><i class="l"></i><i class="l"></i><i class="d"></i></div>'
-          + `<span class="mini-disc" style="left:22%;top:44%;background:radial-gradient(circle at 30% 25%,#ff8080,#e11d48 55%,#881337);border:1px solid #7f1d1d"></span>`
-          + `<span class="mini-disc" style="right:22%;bottom:44%;background:radial-gradient(circle at 30% 25%,#fff,#e2e8f0 55%,#94a3b8);border:1px solid #cbd5e1"></span>`;
+          + `<span class="mini-disc red" style="left:22%;top:44%"></span>`
+          + `<span class="mini-disc white" style="right:22%;bottom:44%"></span>`;
       } else if (shopCat === 'piece') {
-        prev.innerHTML = `<span class="mini-disc" style="left:28%;background:radial-gradient(circle at 30% 25%,#ff8080,#e11d48 55%,#881337);border:2px solid #7f1d1d"></span>`
-          + `<span class="mini-disc" style="right:28%;background:radial-gradient(circle at 30% 25%,#fff,#e2e8f0 55%,#94a3b8);border:2px solid #cbd5e1"></span>`;
-        if (item.id === 'gold') {
-          prev.querySelectorAll('.mini-disc')[0].style.background = 'radial-gradient(circle at 30% 25%,#ffd27a,#d97706 55%,#78350f)';
-          prev.querySelectorAll('.mini-disc')[1].style.background = 'radial-gradient(circle at 30% 25%,#fffbeb,#fcd34d 55%,#b45309)';
-        }
-      } else {
+        prev.innerHTML = `<span class="mini-disc ${item.red}" style="left:28%"></span>`
+          + `<span class="mini-disc ${item.white}" style="right:28%"></span>`;
+      } else if (shopCat === 'frame') {
         prev.innerHTML = `<div class="shop-frame" style="background:${item.bg}">${item.icon}</div>`;
+      } else if (shopCat === 'emoji') {
+        prev.innerHTML = `<div class="shop-emoji-badge">${item.badge}</div>`;
+      } else {
+        prev.innerHTML = `<svg class="shop-heart" viewBox="0 0 24 24" style="color:${item.color}"><use href="#i-heart"/></svg>`;
       }
       const name = document.createElement('div');
       name.className = 'shop-name';
-      name.textContent = `${item.icon} ${item.name}`;
+      name.textContent = item.name;
       const badge = document.createElement('div');
       badge.className = 'shop-badge';
       badge.textContent = active ? '✓ Ishlatilmoqda' : 'Bepul · Tanlash';
@@ -118,7 +131,7 @@
         haptic();
         applyTheme(shopCat, item.id);
         renderShop();
-        toast(`${item.name} tanlandi ✨`);
+        toast(`${item.name} tanlandi`);
       };
       grid.appendChild(btn);
     }
@@ -126,10 +139,11 @@
 
   // ---- tabs --------------------------------------------------------------
 
-  const TABS = ['lobby', 'rating', 'shop', 'profile'];
+  const TABS = ['lobby', 'rating', 'shop', 'profile', 'rank'];
   function showTab(name) {
     if (!TABS.includes(name)) name = 'lobby';
     for (const t of TABS) $(t).classList.toggle('hidden', t !== name);
+    $('tabbar').classList.toggle('hidden', name === 'rank');
     document.querySelectorAll('#tabbar .tab').forEach(b =>
       b.classList.toggle('active', b.dataset.tab === name));
     if (name === 'shop') renderShop();
@@ -137,6 +151,9 @@
   }
   document.querySelectorAll('#tabbar .tab').forEach(btn => {
     btn.onclick = () => { haptic(); showTab(btn.dataset.tab); };
+  });
+  document.querySelectorAll('[data-go]').forEach(btn => {
+    btn.onclick = () => { haptic(); showTab(btn.dataset.go); };
   });
   document.querySelectorAll('#rating-tabs .seg').forEach(btn => {
     btn.onclick = () => {
@@ -166,13 +183,13 @@
       el.innerHTML = '<div class="league-empty">🏆 Hali natijalar yo‘q — birinchi bo‘lib o‘ynang!</div>';
       return;
     }
-    const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
     for (const r of rows.slice(0, 50)) {
       const div = document.createElement('div');
       div.className = 'league-row';
+      div.dataset.rank = r.rank;
       const rank = document.createElement('span');
       rank.className = 'league-rank';
-      rank.textContent = medals[r.rank] || `${r.rank}.`;
+      rank.textContent = r.rank;
       const name = document.createElement('span');
       name.className = 'league-name';
       name.textContent = r.name;
@@ -196,10 +213,17 @@
     const d = Math.floor(left / 86400);
     const h = Math.floor((left % 86400) / 3600);
     const m = Math.floor((left % 3600) / 60);
-    $('weekly-timer').textContent = `Yangilanishiga ${d} kun ${h} soat ${m} daqiqa · hafta oxirida sovg'alar beriladi`;
+    $('weekly-timer').textContent = `yangilanishiga ${d} kun ${h} soat ${m} daqiqa`;
   }
   weeklyCountdown();
   setInterval(weeklyCountdown, 60000);
+
+  function rankFor(wins) {
+    if (wins >= 25) return { name: 'AFSONA', meta: 'Eng yuqori rang — barcha sovg‘alar ochildi' };
+    if (wins >= 10) return { name: 'OLTIN', meta: 'Keyingi rang: AFSONA (25 g‘alaba)' };
+    if (wins >= 3) return { name: 'KUMUSH', meta: 'Keyingi rang: OLTIN (10 g‘alaba)' };
+    return { name: 'NOYOB', meta: 'Liga ochkosi yig‘ib yangi rang oching' };
+  }
 
   function historyHtml(hist) {
     if (!hist || !hist.length) return '';
@@ -222,6 +246,7 @@
     if (d.visitors) {
       $('visitors').textContent = `👥 ${d.visitors} users`;
       $('visitors-top').textContent = `👥 ${d.visitors}`;
+      $('visitors-hero').textContent = d.visitors;
       $('profile-sub').textContent = `👥 ${d.visitors} users`;
     }
     if (d.summary) {
@@ -232,38 +257,45 @@
     if (d.weekly_leaderboard) weeklyRows = d.weekly_leaderboard;
     renderLeague();
     const s = d.stats || {};
-    const nums = `<span>🏆 ${s.wins || 0}</span><span>❌ ${s.losses || 0}</span><span>🤝 ${s.draws || 0}</span>`;
+    const nums = `<span><svg class="ic"><use href="#i-trophy"/></svg>${s.wins || 0}</span>`
+      + `<span><svg class="ic"><use href="#i-cross"/></svg>${s.losses || 0}</span>`
+      + `<span><svg class="ic"><use href="#i-draw"/></svg>${s.draws || 0}</span>`;
     $('stats-numbers').innerHTML = nums;
     $('stats-numbers-2').innerHTML = nums;
+    const rk = rankFor(s.wins || 0);
+    $('rank-label').textContent = rk.name;
+    $('rank-label-2').textContent = rk.name;
+    $('rank-name').textContent = rk.name;
+    $('rank-meta').textContent = rk.meta;
     const html = historyHtml(d.history || []);
     $('stats-history').innerHTML = html;
     $('stats-history-2').innerHTML = html || '<div>Hali duel o\'ynalmagan</div>';
   }
 
   function renderOnline() {
-    $('online-count').textContent = String(onlineUsers.length);
+    const visible = onlineUsers.filter(u => !me || u.id !== me.id);
+    $('online-count').textContent = String(visible.length);
     const list = $('online-list');
     list.innerHTML = '';
-    if (!onlineUsers.length) {
-      list.innerHTML = '<div class="online-empty">Hozircha boshqa o\'yinchi yo\'q</div>';
+    if (!visible.length) {
+      list.innerHTML = '<div class="invite-empty">Hozircha boshqa o\'yinchi yo\'q</div>';
       return;
     }
-    for (const u of onlineUsers.slice(0, 12)) {
-      if (me && u.id === me.id) continue;
+    for (const u of visible.slice(0, 12)) {
       const row = document.createElement('div');
-      row.className = 'online-row';
+      row.className = 'invite-row';
       const av = document.createElement('span');
       av.className = 'avatar';
       av.textContent = (u.name || 'O')[0].toUpperCase();
       const nm = document.createElement('span');
-      nm.className = 'online-name';
+      nm.className = 'invite-name';
       nm.textContent = u.name;
       const sub = document.createElement('small');
       sub.textContent = u.username ? '@' + u.username : 'onlayn';
       nm.appendChild(sub);
       const btn = document.createElement('button');
-      btn.className = 'btn btn-cta btn-sm';
-      btn.textContent = 'Taklif';
+      btn.className = 'btn btn-cream btn-sm invite-btn';
+      btn.textContent = 'Taklif qilish';
       btn.onclick = () => {
         haptic();
         if (u.username) send({ type: 'search', target: '@' + u.username });
@@ -272,7 +304,6 @@
       row.append(av, nm, btn);
       list.appendChild(row);
     }
-    if (!list.children.length) list.innerHTML = '<div class="online-empty">Boshqa o\'yinchi yo\'q</div>';
   }
 
   // ---- websocket ---------------------------------------------------------
@@ -354,7 +385,8 @@
       case 'dnd':
         dnd = !!d.value;
         $('btn-dnd').setAttribute('aria-pressed', String(dnd));
-        toast(dnd ? 'Bezovta qilmang yoqildi 🔕' : 'Takliflar qayta yoqildi 🔔');
+        $('btn-dnd').querySelector('use').setAttribute('href', dnd ? '#i-bell-off' : '#i-bell');
+        toast(dnd ? 'Bezovta qilmang rejimi yoqildi' : 'Takliflar qayta yoqildi');
         break;
       case 'queue':
         if (d.status === 'idle') { $('queue-status').classList.add('hidden'); break; }
@@ -610,9 +642,11 @@
   };
   $('chat-text').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-send').click(); });
 
-  applyTheme('board', saved('board', 'emerald'));
+  applyTheme('board', saved('board', 'royal'));
   applyTheme('piece', saved('piece', 'glossy'));
-  applyTheme('frame', saved('frame', 'teal'));
+  applyTheme('frame', saved('frame', 'gold'));
+  applyTheme('emoji', saved('emoji', 'none'));
+  applyTheme('heart', saved('heart', 'lime'));
   renderShop();
   connect();
 })();
