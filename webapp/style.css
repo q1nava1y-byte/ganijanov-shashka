@@ -33,6 +33,7 @@ body {
     var(--bg);
   padding-bottom: calc(76px + env(safe-area-inset-bottom));
   min-height: 100vh;
+  overflow-x: hidden;
 }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .ic { width: 20px; height: 20px; display: block; flex: none; }
@@ -402,10 +403,12 @@ input[type="text"]::placeholder { color: var(--faint); }
 .profile-rank b { color: var(--gold); }
 
 /* ---- game ---- */
-.players { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.player { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.player-right { text-align: right; }
-.player-name { font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+.players { display: flex; align-items: center; gap: 8px; }
+.player { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; }
+.player > div { min-width: 0; }
+.player-right { justify-content: flex-end; text-align: right; }
+.player-right .player-side { justify-content: flex-end; }
+.player-name { font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .player-side { font-size: 10px; color: var(--muted); margin-top: 2px; }
 .vs-badge {
   font-size: 10px; font-weight: 950; letter-spacing: 1px; color: #151B00;
@@ -493,8 +496,8 @@ body[data-board="royal"]   { --dark-sq: linear-gradient(145deg,#4C3B8C,#2E245C);
 body[data-board="emerald"] { --dark-sq: linear-gradient(145deg,#12695C,#0C4A42); --light-sq: linear-gradient(145deg,#E7F7F2,#C7E8DF); }
 body[data-board="sunset"]  { --dark-sq: linear-gradient(145deg,#A84B32,#6F2D20); --light-sq: linear-gradient(145deg,#FFF0E4,#F9D7BD); }
 body[data-board="classic"] { --dark-sq: linear-gradient(145deg,#43607A,#2C445C); --light-sq: linear-gradient(145deg,#F1F5F9,#D8E2EE); }
-body[data-piece="gold"] .piece-svg { filter: sepia(.55) saturate(1.7) hue-rotate(-8deg) brightness(1.05); }
-body[data-piece="pearl"] .piece-red .piece-svg { filter: saturate(.55) brightness(1.25); }
+/* Piece skins swap whole SVG symbols (see skinSym in app.js) so the two sides
+   always stay distinguishable — no colour filters that tint both sides alike. */
 body[data-frame="gold"] .profile-logo { background: radial-gradient(circle at 30% 25%,#FFE9AE,#D5AF6B 55%,#8C6A34); }
 body[data-frame="violet"] .profile-logo { background: radial-gradient(circle at 30% 25%,#C9B8FF,#7655F5 55%,#4A2DB0); color:#fff; }
 body[data-frame="rose"] .profile-logo { background: radial-gradient(circle at 30% 25%,#F9C4D9,#C24A78 55%,#7A2148); color:#fff; }

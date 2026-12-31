@@ -36,7 +36,7 @@
     piece: [
       { id: 'glossy', name: 'Yaltiroq', red: 'red', white: 'white' },
       { id: 'pearl',  name: 'Marvarid', red: 'red', white: 'pearl' },
-      { id: 'gold',   name: 'Oltin',    red: 'gold', white: 'gold' },
+      { id: 'gold',   name: 'Oltin',    red: 'gold', white: 'silver' },
     ],
     frame: [
       { id: 'gold',   name: 'Oltin ramka',    bg: 'radial-gradient(circle at 30% 25%,#FFE9AE,#D5AF6B 55%,#8C6A34)' },
@@ -71,9 +71,28 @@
   }
 
   function svgUse(id, cls) { return `<svg class="${cls || 'ic-inline'}"><use href="#${id}"/></svg>`; }
-  function cleanName(n) {
-    const c = String(n || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').trim();
-    return c || 'Raqib';
+  // Only keep what the UI font can render: letters, digits, accent marks and basic
+  // punctuation. Emoji, pictographs, math letters and decorative symbols become
+  // empty boxes (tofu) in Telegram WebView, so they are stripped instead.
+  function cleanName(n, fallback) {
+    let s = String(n == null ? '' : n);
+    try { s = s.normalize('NFKC'); } catch (_) {}
+    s = s
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/gu, '')
+      // Latin + Cyrillic (Uzbek/English/Russian names), digits and basic punctuation only;
+      // exotic scripts (Bamum, Javanese, math alphanumerics…) have no glyphs in WebView fonts.
+      .replace(/[^\p{Script=Latin}\p{Script=Cyrillic}\p{M}\p{Nd} ._\-'’()!?&+]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return s || fallback || 'Raqib';
+  }
+  // Piece look for a side ('r' = Qizil, 'w' = Oq) under the active shop skin.
+  // Both sides must always stay visually different (gold pit against silver, etc.).
+  function skinSym(color, skin) {
+    const s = skin || document.body.dataset.piece || 'glossy';
+    if (s === 'gold') return color === 'r' ? 'g-disc-gold' : 'g-disc-silver';
+    if (s === 'pearl') return color === 'r' ? 'g-disc-red' : 'g-disc-pearl';
+    return color === 'r' ? 'g-disc-red' : 'g-disc-white';
   }
 
   function setStatus(html) { $('status').innerHTML = html; }
@@ -118,8 +137,8 @@
           + `<svg class="shop-disc3d" style="left:14%;top:38%"><use href="#g-disc-red"/></svg>`
           + `<svg class="shop-disc3d" style="right:14%;bottom:38%"><use href="#g-disc-white"/></svg>`;
       } else if (shopCat === 'piece') {
-        const redSym = item.id === 'gold' ? 'g-disc-gold' : 'g-disc-red';
-        const whiteSym = item.id === 'gold' ? 'g-disc-gold' : 'g-disc-white';
+        const redSym = skinSym('r', item.id);
+        const whiteSym = skinSym('w', item.id);
         prev.innerHTML = `<svg class="shop-disc3d" style="left:18%"><use href="#${redSym}"/></svg>`
           + `<svg class="shop-disc3d" style="right:18%"><use href="#${whiteSym}"/></svg>`;
       } else if (shopCat === 'frame') {
@@ -202,7 +221,7 @@
       rank.textContent = r.rank;
       const name = document.createElement('span');
       name.className = 'league-name';
-      name.textContent = r.name;
+      name.textContent = cleanName(r.name, 'Raqib');
       const sub = document.createElement('span');
       sub.className = 'league-sub';
       sub.innerHTML = `${svgUse('i-trophy', 'ic-mini')}${r.wins} ${svgUse('i-cross', 'ic-mini')}${r.losses}`;
@@ -296,10 +315,11 @@
       row.className = 'invite-row';
       const av = document.createElement('span');
       av.className = 'avatar';
-      av.textContent = (u.name || 'O')[0].toUpperCase();
+      const uname = cleanName(u.name, "O'yinchi");
+      av.textContent = (uname[0] || 'O').toUpperCase();
       const nm = document.createElement('span');
       nm.className = 'invite-name';
-      nm.textContent = u.name;
+      nm.textContent = uname;
       const sub = document.createElement('small');
       sub.textContent = u.username ? '@' + u.username : 'onlayn';
       nm.appendChild(sub);
@@ -379,8 +399,8 @@
         me = d.user;
         $('connection').textContent = 'Onlayn';
         $('connection').className = 'status-pill on';
-        $('me-name').textContent = me.name;
-        $('profile-name').textContent = me.name;
+        $('me-name').textContent = cleanName(me.name, 'Siz');
+        $('profile-name').textContent = cleanName(me.name, 'Siz');
         if (d.stats) renderStats(d);
         if (d.online) { onlineUsers = d.online; renderOnline(); }
         if (d.start_param && d.start_param.startsWith('duel_')) {
@@ -412,13 +432,13 @@
         renderStats(d);
         break;
       case 'invite':
-        toast(d.text || `${d.from ? d.from.name : "O'yinchi"} sizni chaqirmoqda`);
+        toast(d.text || `${d.from ? cleanName(d.from.name, "O'yinchi") : "O'yinchi"} sizni chaqirmoqda`);
         break;
       case 'match':
         mySide = d.you;
         $('opp-name').textContent = cleanName(d.opponent.name);
-        $('me-side').innerHTML = (mySide === 'r' ? svgUse('g-disc-red', 'ic-inline3d') + ' Qizil' : svgUse('g-disc-white', 'ic-inline3d') + ' Oq');
-        $('opp-side').innerHTML = (mySide === 'r' ? svgUse('g-disc-white', 'ic-inline3d') + ' Oq' : svgUse('g-disc-red', 'ic-inline3d') + ' Qizil');
+        $('me-side').innerHTML = (mySide === 'r' ? svgUse(skinSym('r'), 'ic-inline3d') + ' Qizil' : svgUse(skinSym('w'), 'ic-inline3d') + ' Oq');
+        $('opp-side').innerHTML = (mySide === 'r' ? svgUse(skinSym('w'), 'ic-inline3d') + ' Oq' : svgUse(skinSym('r'), 'ic-inline3d') + ' Qizil');
         $('queue-status').classList.add('hidden');
         $('chat').classList.toggle('hidden', !!d.ai);
         showGame(d.ai);
@@ -430,7 +450,7 @@
         render();
         break;
       case 'chat':
-        addMessage(`${d.from}: ${d.text}`, 'other');
+        addMessage(`${cleanName(d.from, 'Raqib')}: ${d.text}`, 'other');
         break;
       case 'toast':
         if (d.text && d.text.includes('Noto\'g\'ri')) { pendingMove = false; render(); }
@@ -527,9 +547,7 @@
           disc.className = 'piece '
             + (isRed ? 'piece-red' : 'piece-white')
             + (isKing ? ' king' : '');
-          const sym = isRed
-            ? (document.body.dataset.piece === 'gold' ? 'g-disc-gold' : 'g-disc-red')
-            : (document.body.dataset.piece === 'gold' ? 'g-disc-gold' : 'g-disc-white');
+          const sym = skinSym(isRed ? 'r' : 'w');
           disc.innerHTML = `<svg class="piece-svg" viewBox="0 0 64 64"><use href="#${sym}"/></svg>`
             + (isKing ? '<svg class="crown-svg" viewBox="0 0 40 30"><use href="#g-crown-sm"/></svg>' : '');
           el.appendChild(disc);
@@ -546,7 +564,7 @@
       }
     }
 
-    const myName = svgUse(mySide === 'r' ? 'g-disc-red' : 'g-disc-white', 'ic-inline3d');
+    const myName = svgUse(skinSym(mySide), 'ic-inline3d');
     if (g.winner === 'draw') setStatus(`${svgUse('i-draw')} Durang!`);
     else if (g.winner) setStatus(g.winner === mySide
       ? `${svgUse('g-trophy', 'ic-inline3d')} Siz yutdingiz!`
@@ -555,7 +573,7 @@
       ? `${svgUse('i-play')} Sizning navbatingiz ${myName}`
       : `${svgUse('i-clock')} Raqib navbati`);
 
-    $('counts').innerHTML = `${svgUse('g-disc-red', 'ic-inline3d')} ${redCount} · ${svgUse('g-disc-white', 'ic-inline3d')} ${whiteCount}`;
+    $('counts').innerHTML = `${svgUse(skinSym('r'), 'ic-inline3d')} ${redCount} · ${svgUse(skinSym('w'), 'ic-inline3d')} ${whiteCount}`;
     $('me-dot').className = 'dot' + (!g.winner && g.turn === mySide ? ' active' : '');
     $('opp-dot').className = 'dot' + (!g.winner && g.turn !== mySide ? ' active' : '');
     $('partial-hint').classList.toggle('hidden', partial.length === 0);
@@ -655,7 +673,7 @@
     const text = input.value.trim();
     if (!text) return;
     send({ type: 'chat', text });
-    addMessage(`${me ? me.name : 'Siz'}: ${text}`, 'me');
+    addMessage(`${cleanName(me && me.name, 'Siz')}: ${text}`, 'me');
     input.value = '';
   };
   $('chat-text').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-send').click(); });

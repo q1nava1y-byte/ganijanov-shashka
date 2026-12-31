@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23100D1C'/><circle cx='32' cy='32' r='20' fill='%23D4F53C'/><circle cx='32' cy='32' r='13' fill='none' stroke='%23100D1C' stroke-width='3'/></svg>">
   <title>Ganijanov Shashka</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=6">
+  <link rel="stylesheet" href="/static/style.css?v=7">
 </head>
 <body>
   <!-- Vector icon + 3D illustration sprite (no emoji stickers) -->
@@ -19,6 +19,8 @@
       <linearGradient id="g-gold-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".5" stop-color="#D5AF6B"/><stop offset="1" stop-color="#7A5320"/></linearGradient>
       <radialGradient id="g-red-face" cx="32%" cy="24%" r="72%"><stop offset="0" stop-color="#FFB3B3"/><stop offset=".28" stop-color="#F24E6B"/><stop offset=".66" stop-color="#D41D48"/><stop offset="1" stop-color="#7A0F2A"/></radialGradient>
       <radialGradient id="g-white-face" cx="32%" cy="24%" r="72%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#F1F4FA"/><stop offset=".8" stop-color="#C4CCDC"/><stop offset="1" stop-color="#7C89A3"/></radialGradient>
+      <radialGradient id="g-silver-face" cx="32%" cy="24%" r="72%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".34" stop-color="#E3ECFF"/><stop offset=".68" stop-color="#A8B9DC"/><stop offset="1" stop-color="#5E7198"/></radialGradient>
+      <radialGradient id="g-pearl-face" cx="32%" cy="24%" r="72%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".36" stop-color="#F8EEFF"/><stop offset=".7" stop-color="#D7C2F5"/><stop offset="1" stop-color="#8E7AC0"/></radialGradient>
       <linearGradient id="g-board-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5E49AC"/><stop offset="1" stop-color="#2B2154"/></linearGradient>
       <linearGradient id="g-board-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8F6FF"/><stop offset="1" stop-color="#D2CBE6"/></linearGradient>
       <linearGradient id="g-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
@@ -51,6 +53,24 @@
       <circle cx="32" cy="29" r="12.5" fill="none" stroke="#A97832" stroke-opacity=".6" stroke-width="1.5"/>
       <ellipse cx="24" cy="19" rx="10" ry="5.5" fill="url(#g-shine)" transform="rotate(-22 24 19)"/>
       <path d="M12 35a22 22 0 0 0 40 0" fill="none" stroke="#7A5320" stroke-opacity=".55" stroke-width="2"/>
+    </symbol>
+    <symbol id="g-disc-silver" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="38" rx="25" ry="20" fill="#10182B" opacity=".55"/>
+      <circle cx="32" cy="31" r="24" fill="#56637E"/>
+      <circle cx="32" cy="29" r="23" fill="url(#g-silver-face)"/>
+      <circle cx="32" cy="29" r="16.5" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="2"/>
+      <circle cx="32" cy="29" r="12.5" fill="none" stroke="#7E8BA6" stroke-opacity=".6" stroke-width="1.5"/>
+      <ellipse cx="24" cy="19" rx="10" ry="5.5" fill="#FFFFFF" opacity=".85" transform="rotate(-22 24 19)"/>
+      <path d="M12 35a22 22 0 0 0 40 0" fill="none" stroke="#4C5872" stroke-opacity=".55" stroke-width="2"/>
+    </symbol>
+    <symbol id="g-disc-pearl" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="38" rx="25" ry="20" fill="#1D1830" opacity=".55"/>
+      <circle cx="32" cy="31" r="24" fill="#7E6FA6"/>
+      <circle cx="32" cy="29" r="23" fill="url(#g-pearl-face)"/>
+      <circle cx="32" cy="29" r="16.5" fill="none" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="2"/>
+      <circle cx="32" cy="29" r="12.5" fill="none" stroke="#9C8BC4" stroke-opacity=".6" stroke-width="1.5"/>
+      <ellipse cx="24" cy="19" rx="10" ry="5.5" fill="#FFFFFF" opacity=".85" transform="rotate(-22 24 19)"/>
+      <path d="M12 35a22 22 0 0 0 40 0" fill="none" stroke="#6E5E9C" stroke-opacity=".55" stroke-width="2"/>
     </symbol>
     <symbol id="g-discs" viewBox="0 0 64 64">
       <circle cx="32" cy="32" r="27" fill="#7655F5" opacity=".28" filter="url(#g-glow)"/>
@@ -405,6 +425,6 @@
 
     <div id="toast" class="toast hidden"></div>
   </div>
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>
