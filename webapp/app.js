@@ -22,6 +22,7 @@
   let dnd = false;
   let ratingPeriod = 'week';
   let shopCat = 'board';
+  let readyOnce = false;
 
   const LETTERS = 'ABCDEFGH';
 
@@ -38,22 +39,22 @@
       { id: 'gold',   name: 'Oltin',    red: 'gold', white: 'gold' },
     ],
     frame: [
-      { id: 'gold',   name: 'Oltin ramka',    bg: 'radial-gradient(circle at 30% 25%,#FFE9AE,#D5AF6B 55%,#8C6A34)', icon: 'G' },
-      { id: 'violet', name: 'Binafsha ramka', bg: 'radial-gradient(circle at 30% 25%,#C9B8FF,#7655F5 55%,#4A2DB0)', icon: 'G' },
-      { id: 'rose',   name: 'Atirgul ramka',  bg: 'radial-gradient(circle at 30% 25%,#F9C4D9,#C24A78 55%,#7A2148)', icon: 'G' },
-      { id: 'teal',   name: 'Firuza ramka',   bg: 'radial-gradient(circle at 30% 25%,#A6F5E5,#14B8A6 55%,#0B6F66)', icon: 'G' },
+      { id: 'gold',   name: 'Oltin ramka',    bg: 'radial-gradient(circle at 30% 25%,#FFE9AE,#D5AF6B 55%,#8C6A34)' },
+      { id: 'violet', name: 'Binafsha ramka', bg: 'radial-gradient(circle at 30% 25%,#C9B8FF,#7655F5 55%,#4A2DB0)' },
+      { id: 'rose',   name: 'Atirgul ramka',  bg: 'radial-gradient(circle at 30% 25%,#F9C4D9,#C24A78 55%,#7A2148)' },
+      { id: 'teal',   name: 'Firuza ramka',   bg: 'radial-gradient(circle at 30% 25%,#A6F5E5,#14B8A6 55%,#0B6F66)' },
     ],
     emoji: [
-      { id: 'none',   name: 'Sodda',     badge: '♟️' },
-      { id: 'crown',  name: 'Toj',       badge: '👑' },
-      { id: 'fire',   name: 'Olov',      badge: '🔥' },
-      { id: 'star',   name: 'Yulduz',    badge: '⭐' },
+      { id: 'none',   name: 'Sodda',     symbol: 'g-disc-red' },
+      { id: 'crown',  name: 'Toj',       symbol: 'g-crown' },
+      { id: 'fire',   name: 'Olov',      symbol: 'g-flame' },
+      { id: 'star',   name: 'Yulduz',    symbol: 'g-star' },
     ],
     heart: [
-      { id: 'lime',   name: 'Yashil yurak',  color: '#D4F53C' },
-      { id: 'rose',   name: 'Pushti yurak',  color: '#F472B6' },
-      { id: 'gold',   name: 'Oltin yurak',   color: '#E8C88B' },
-      { id: 'violet', name: 'Binafsha',      color: '#9A7CFF' },
+      { id: 'lime',   name: 'Yashil yurak',  filter: 'hue-rotate(62deg) saturate(1.5) drop-shadow(0 6px 10px rgba(0,0,0,.45))' },
+      { id: 'rose',   name: 'Pushti yurak',  filter: 'hue-rotate(-32deg) saturate(1.2) drop-shadow(0 6px 10px rgba(0,0,0,.45))' },
+      { id: 'gold',   name: 'Oltin yurak',   filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.45))' },
+      { id: 'violet', name: 'Binafsha',      filter: 'hue-rotate(145deg) saturate(1.3) drop-shadow(0 6px 10px rgba(0,0,0,.45))' },
     ],
   };
 
@@ -69,7 +70,13 @@
     toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
   }
 
-  function setStatus(text) { $('status').textContent = text; }
+  function svgUse(id, cls) { return `<svg class="${cls || 'ic-inline'}"><use href="#${id}"/></svg>`; }
+  function cleanName(n) {
+    const c = String(n || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').trim();
+    return c || 'Raqib';
+  }
+
+  function setStatus(html) { $('status').innerHTML = html; }
 
   function send(obj) {
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -108,17 +115,20 @@
           + '<i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i>'
           + '<i class="l"></i><i class="d"></i><i class="d"></i><i class="l"></i>'
           + '<i class="d"></i><i class="l"></i><i class="l"></i><i class="d"></i></div>'
-          + `<span class="mini-disc red" style="left:22%;top:44%"></span>`
-          + `<span class="mini-disc white" style="right:22%;bottom:44%"></span>`;
+          + `<svg class="shop-disc3d" style="left:14%;top:38%"><use href="#g-disc-red"/></svg>`
+          + `<svg class="shop-disc3d" style="right:14%;bottom:38%"><use href="#g-disc-white"/></svg>`;
       } else if (shopCat === 'piece') {
-        prev.innerHTML = `<span class="mini-disc ${item.red}" style="left:28%"></span>`
-          + `<span class="mini-disc ${item.white}" style="right:28%"></span>`;
+        const redSym = item.id === 'gold' ? 'g-disc-gold' : 'g-disc-red';
+        const whiteSym = item.id === 'gold' ? 'g-disc-gold' : 'g-disc-white';
+        prev.innerHTML = `<svg class="shop-disc3d" style="left:18%"><use href="#${redSym}"/></svg>`
+          + `<svg class="shop-disc3d" style="right:18%"><use href="#${whiteSym}"/></svg>`;
       } else if (shopCat === 'frame') {
-        prev.innerHTML = `<div class="shop-frame" style="background:${item.bg}">${item.icon}</div>`;
+        prev.innerHTML = `<div class="shop-frame" style="background:${item.bg}">`
+          + '<svg class="shop-frame-disc"><use href="#g-disc-red"/></svg></div>';
       } else if (shopCat === 'emoji') {
-        prev.innerHTML = `<div class="shop-emoji-badge">${item.badge}</div>`;
+        prev.innerHTML = `<div class="shop-emoji-badge"><svg class="ic3d-big"><use href="#${item.symbol}"/></svg></div>`;
       } else {
-        prev.innerHTML = `<svg class="shop-heart" viewBox="0 0 24 24" style="color:${item.color}"><use href="#i-heart"/></svg>`;
+        prev.innerHTML = `<svg class="shop-heart" viewBox="0 0 64 64" style="filter:${item.filter}"><use href="#g-heart"/></svg>`;
       }
       const name = document.createElement('div');
       name.className = 'shop-name';
@@ -180,7 +190,7 @@
     const rows = ratingPeriod === 'week' ? weeklyRows : allTimeRows;
     el.innerHTML = '';
     if (!rows || !rows.length) {
-      el.innerHTML = '<div class="league-empty">🏆 Hali natijalar yo‘q — birinchi bo‘lib o‘ynang!</div>';
+      el.innerHTML = `<div class="league-empty">${svgUse('g-trophy', 'ic-inline3d')} Hali natijalar yo‘q — birinchi bo‘lib o‘ynang!</div>`;
       return;
     }
     for (const r of rows.slice(0, 50)) {
@@ -195,7 +205,7 @@
       name.textContent = r.name;
       const sub = document.createElement('span');
       sub.className = 'league-sub';
-      sub.textContent = `🏆${r.wins} ❌${r.losses}`;
+      sub.innerHTML = `${svgUse('i-trophy', 'ic-mini')}${r.wins} ${svgUse('i-cross', 'ic-mini')}${r.losses}`;
       const pts = document.createElement('span');
       pts.className = 'league-pts';
       pts.textContent = `${r.points} pts`;
@@ -229,25 +239,25 @@
     if (!hist || !hist.length) return '';
     return hist.slice(0, 8).map(item => {
       const opp = item.red && me && item.red.id === me.id ? item.white : item.red;
-      let res = '🤝 Durang';
-      if (item.winner !== 'draw') {
-        const mySideHist = item.red && me && item.red.id === me.id ? 'r' : 'w';
-        res = item.winner === mySideHist ? '🏆 Yutdi' : '❌ Yutqazdi';
-      }
+      const mySideHist = item.red && me && item.red.id === me.id ? 'r' : 'w';
+      const res = item.winner === 'draw'
+        ? svgUse('i-draw') + ' Durang'
+        : (item.winner === mySideHist ? svgUse('g-trophy', 'ic-inline3d') + ' Yutdi' : svgUse('i-cross') + ' Yutqazdi');
       const dt = new Date(item.ts * 1000);
       const when = `${String(dt.getDate()).padStart(2, '0')}.${String(dt.getMonth() + 1).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
       const div = document.createElement('div');
-      div.textContent = `${when} · ${opp ? opp.name : 'Raqib'} — ${res}`;
+      div.innerHTML = `${when} · <span class="hist-name"></span> — ${res}`;
+      div.querySelector('.hist-name').textContent = cleanName(opp && opp.name);
       return div.outerHTML;
     }).join('');
   }
 
   function renderStats(d) {
     if (d.visitors) {
-      $('visitors').textContent = `👥 ${d.visitors} users`;
-      $('visitors-top').textContent = `👥 ${d.visitors}`;
-      $('visitors-hero').textContent = d.visitors;
-      $('profile-sub').textContent = `👥 ${d.visitors} users`;
+      $('visitors').textContent = `${d.visitors} users`;
+      $('visitors-top').textContent = String(d.visitors);
+      $('visitors-hero').textContent = String(d.visitors);
+      $('profile-sub').textContent = `${d.visitors} users`;
     }
     if (d.summary) {
       lastSummary = d.summary;
@@ -313,7 +323,7 @@
     const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${scheme}://${location.host}/ws`);
     $('connection').textContent = 'Ulanmoqda…';
-    $('connection').className = 'pill pill-off';
+    $('connection').className = 'status-pill off';
 
     ws.onopen = () => {
       reconnectAttempts = 0;
@@ -327,7 +337,7 @@
     };
     ws.onclose = () => {
       $('connection').textContent = 'Uzildi · qayta ulanmoqda';
-      $('connection').className = 'pill pill-off';
+      $('connection').className = 'status-pill off';
       pendingMove = false;
       reconnectAttempts++;
       const delay = Math.min(1500 * reconnectAttempts, 10000);
@@ -360,15 +370,15 @@
     $('chat-log').innerHTML = '';
     partial = [];
     pendingMove = false;
-    if (!isAi) addMessage('Partiya boshlandi! Omad 🍀', 'sys');
+    if (!isAi) addMessage('Partiya boshlandi! Omad tilaymiz', 'sys');
   }
 
   function handle(d) {
     switch (d.type) {
       case 'ready':
         me = d.user;
-        $('connection').textContent = 'Onlayn ✅';
-        $('connection').className = 'pill pill-on';
+        $('connection').textContent = 'Onlayn';
+        $('connection').className = 'status-pill on';
         $('me-name').textContent = me.name;
         $('profile-name').textContent = me.name;
         if (d.stats) renderStats(d);
@@ -376,7 +386,10 @@
         if (d.start_param && d.start_param.startsWith('duel_')) {
           send({ type: 'join', target: Number(d.start_param.split('_')[1]) });
         }
-        showLobby();
+        // First load or a reconnect while a game screen is open -> reset to lobby.
+        // A reconnect while the user browses shop/rating/profile must not yank them back.
+        if (!readyOnce || !$('game').classList.contains('hidden')) showLobby();
+        readyOnce = true;
         break;
       case 'online':
         onlineUsers = d.users || [];
@@ -403,9 +416,9 @@
         break;
       case 'match':
         mySide = d.you;
-        $('opp-name').textContent = d.opponent.name;
-        $('me-side').textContent = mySide === 'r' ? '🔴 Qizil' : '⚪ Oq';
-        $('opp-side').textContent = mySide === 'r' ? '⚪ Oq' : '🔴 Qizil';
+        $('opp-name').textContent = cleanName(d.opponent.name);
+        $('me-side').innerHTML = (mySide === 'r' ? svgUse('g-disc-red', 'ic-inline3d') + ' Qizil' : svgUse('g-disc-white', 'ic-inline3d') + ' Oq');
+        $('opp-side').innerHTML = (mySide === 'r' ? svgUse('g-disc-white', 'ic-inline3d') + ' Oq' : svgUse('g-disc-red', 'ic-inline3d') + ' Qizil');
         $('queue-status').classList.add('hidden');
         $('chat').classList.toggle('hidden', !!d.ai);
         showGame(d.ai);
@@ -508,16 +521,17 @@
         el.disabled = !dark || !isMyTurn || pendingMove;
 
         if (dark && piece && piece !== '.') {
+          const isRed = piece.toLowerCase() === 'r';
+          const isKing = piece === 'R' || piece === 'W';
           const disc = document.createElement('span');
           disc.className = 'piece '
-            + (piece.toLowerCase() === 'r' ? 'piece-red' : 'piece-white')
-            + (piece === 'R' || piece === 'W' ? ' king' : '');
-          if (piece === 'R' || piece === 'W') {
-            const crown = document.createElement('span');
-            crown.className = 'crown';
-            crown.textContent = '♛';
-            disc.appendChild(crown);
-          }
+            + (isRed ? 'piece-red' : 'piece-white')
+            + (isKing ? ' king' : '');
+          const sym = isRed
+            ? (document.body.dataset.piece === 'gold' ? 'g-disc-gold' : 'g-disc-red')
+            : (document.body.dataset.piece === 'gold' ? 'g-disc-gold' : 'g-disc-white');
+          disc.innerHTML = `<svg class="piece-svg" viewBox="0 0 64 64"><use href="#${sym}"/></svg>`
+            + (isKing ? '<svg class="crown-svg" viewBox="0 0 40 30"><use href="#g-crown-sm"/></svg>' : '');
           el.appendChild(disc);
         }
         if (dark && lastPath.includes(sq)) el.classList.add('last-to');
@@ -532,21 +546,25 @@
       }
     }
 
-    const myName = mySide === 'r' ? '🔴' : '⚪';
-    if (g.winner === 'draw') setStatus('🤝 Durang!');
-    else if (g.winner) setStatus(g.winner === mySide ? '🏆 Siz yutdingiz!' : (state.ai ? '😢 AI yutdi' : '😢 Raqib yutdi'));
-    else setStatus(g.turn === mySide ? `▶️ Sizning navbatingiz ${myName}` : '⏳ Raqib navbati');
+    const myName = svgUse(mySide === 'r' ? 'g-disc-red' : 'g-disc-white', 'ic-inline3d');
+    if (g.winner === 'draw') setStatus(`${svgUse('i-draw')} Durang!`);
+    else if (g.winner) setStatus(g.winner === mySide
+      ? `${svgUse('g-trophy', 'ic-inline3d')} Siz yutdingiz!`
+      : `${svgUse('i-cross')} ${state.ai ? 'AI yutdi' : 'Raqib yutdi'}`);
+    else setStatus(g.turn === mySide
+      ? `${svgUse('i-play')} Sizning navbatingiz ${myName}`
+      : `${svgUse('i-clock')} Raqib navbati`);
 
-    $('counts').textContent = `🔴 ${redCount} · ⚪ ${whiteCount}`;
+    $('counts').innerHTML = `${svgUse('g-disc-red', 'ic-inline3d')} ${redCount} · ${svgUse('g-disc-white', 'ic-inline3d')} ${whiteCount}`;
     $('me-dot').className = 'dot' + (!g.winner && g.turn === mySide ? ' active' : '');
     $('opp-dot').className = 'dot' + (!g.winner && g.turn !== mySide ? ' active' : '');
     $('partial-hint').classList.toggle('hidden', partial.length === 0);
     if (partial.length) {
       const capture = state.legal.some(m =>
         m.path.length > 2 && partial.every((s, i) => m.path[i] === s));
-      $('partial-hint').textContent = capture
-        ? 'Yutishni davom ettiring 🎯'
-        : 'Yurish katakini tanlang 🟢';
+      $('partial-hint').innerHTML = capture
+        ? `${svgUse('i-cross', 'ic-mini')} Yutishni davom ettiring`
+        : `${svgUse('i-play', 'ic-mini')} Yurish katakini tanlang`;
     }
     $('btn-rematch').classList.toggle('hidden', !g.winner);
     $('btn-leave').classList.toggle('wide', !g.winner);
@@ -561,13 +579,13 @@
       toast('Ulanish uzildi · qayta ulanmoqda…');
       return;
     }
-    if (state.game.turn !== mySide) { toast('Hozir raqib navbati ⏳'); return; }
+    if (state.game.turn !== mySide) { toast('Hozir raqib navbati'); return; }
     const legal = state.legal || [];
 
     if (partial.length === 0) {
       const cands = legal.filter(m => m.path[0] === sq);
       if (!cands.length) {
-        toast(legal.some(m => m.path.length > 2) ? '⚠️ Majburiy yutish kerak!' : 'Bu shashka yura olmaydi');
+        toast(legal.some(m => m.path.length > 2) ? 'Majburiy yutish kerak!' : 'Bu shashka yura olmaydi');
         return;
       }
       if (cands.length === 1 && cands[0].path.length === 2) {

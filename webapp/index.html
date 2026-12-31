@@ -7,13 +7,140 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23100D1C'/><circle cx='32' cy='32' r='20' fill='%23D4F53C'/><circle cx='32' cy='32' r='13' fill='none' stroke='%23100D1C' stroke-width='3'/></svg>">
   <title>Ganijanov Shashka</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=5">
+  <link rel="stylesheet" href="/static/style.css?v=6">
 </head>
 <body>
-  <!-- Vector icon sprite (no emoji stickers) -->
+  <!-- Vector icon + 3D illustration sprite (no emoji stickers) -->
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="g-lime" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4FF9C"/><stop offset=".45" stop-color="#D4F53C"/><stop offset="1" stop-color="#9FBE16"/></linearGradient>
+      <linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B49BFF"/><stop offset=".5" stop-color="#7655F5"/><stop offset="1" stop-color="#4A2CB8"/></linearGradient>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3C4"/><stop offset=".35" stop-color="#F0D193"/><stop offset=".72" stop-color="#C69B52"/><stop offset="1" stop-color="#8C6326"/></linearGradient>
+      <linearGradient id="g-gold-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".5" stop-color="#D5AF6B"/><stop offset="1" stop-color="#7A5320"/></linearGradient>
+      <radialGradient id="g-red-face" cx="32%" cy="24%" r="72%"><stop offset="0" stop-color="#FFB3B3"/><stop offset=".28" stop-color="#F24E6B"/><stop offset=".66" stop-color="#D41D48"/><stop offset="1" stop-color="#7A0F2A"/></radialGradient>
+      <radialGradient id="g-white-face" cx="32%" cy="24%" r="72%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#F1F4FA"/><stop offset=".8" stop-color="#C4CCDC"/><stop offset="1" stop-color="#7C89A3"/></radialGradient>
+      <linearGradient id="g-board-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5E49AC"/><stop offset="1" stop-color="#2B2154"/></linearGradient>
+      <linearGradient id="g-board-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8F6FF"/><stop offset="1" stop-color="#D2CBE6"/></linearGradient>
+      <linearGradient id="g-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".85"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+      <filter id="g-drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="2.6" flood-color="#07040F" flood-opacity=".55"/></filter>
+      <filter id="g-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+    </defs>
+    <symbol id="g-disc-red" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="38" rx="25" ry="20" fill="#3A0A18" opacity=".55"/>
+      <circle cx="32" cy="31" r="24" fill="#8F1534"/>
+      <circle cx="32" cy="29" r="23" fill="url(#g-red-face)"/>
+      <circle cx="32" cy="29" r="16.5" fill="none" stroke="#FFD6D6" stroke-opacity=".35" stroke-width="2"/>
+      <circle cx="32" cy="29" r="12.5" fill="none" stroke="#690C22" stroke-opacity=".45" stroke-width="1.5"/>
+      <ellipse cx="24" cy="19" rx="10" ry="5.5" fill="url(#g-shine)" transform="rotate(-22 24 19)"/>
+      <path d="M12 35a22 22 0 0 0 40 0" fill="none" stroke="#5D0B20" stroke-opacity=".5" stroke-width="2"/>
+    </symbol>
+    <symbol id="g-disc-white" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="38" rx="25" ry="20" fill="#1D1830" opacity=".55"/>
+      <circle cx="32" cy="31" r="24" fill="#8E99B0"/>
+      <circle cx="32" cy="29" r="23" fill="url(#g-white-face)"/>
+      <circle cx="32" cy="29" r="16.5" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="2"/>
+      <circle cx="32" cy="29" r="12.5" fill="none" stroke="#96A1B8" stroke-opacity=".55" stroke-width="1.5"/>
+      <ellipse cx="24" cy="19" rx="10" ry="5.5" fill="#FFFFFF" opacity=".8" transform="rotate(-22 24 19)"/>
+      <path d="M12 35a22 22 0 0 0 40 0" fill="none" stroke="#7C89A3" stroke-opacity=".55" stroke-width="2"/>
+    </symbol>
+    <symbol id="g-disc-gold" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="38" rx="25" ry="20" fill="#3A2507" opacity=".55"/>
+      <circle cx="32" cy="31" r="24" fill="#8C6326"/>
+      <circle cx="32" cy="29" r="23" fill="url(#g-gold)"/>
+      <circle cx="32" cy="29" r="16.5" fill="none" stroke="#FFF3C4" stroke-opacity=".65" stroke-width="2"/>
+      <circle cx="32" cy="29" r="12.5" fill="none" stroke="#A97832" stroke-opacity=".6" stroke-width="1.5"/>
+      <ellipse cx="24" cy="19" rx="10" ry="5.5" fill="url(#g-shine)" transform="rotate(-22 24 19)"/>
+      <path d="M12 35a22 22 0 0 0 40 0" fill="none" stroke="#7A5320" stroke-opacity=".55" stroke-width="2"/>
+    </symbol>
+    <symbol id="g-discs" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="27" fill="#7655F5" opacity=".28" filter="url(#g-glow)"/>
+      <use href="#g-disc-white" x="0" y="6" width="44" height="44"/>
+      <use href="#g-disc-red" x="20" y="10" width="44" height="44"/>
+      <use href="#g-crown-sm" x="23" y="0" width="20" height="16"/>
+    </symbol>
+    <symbol id="g-crown-sm" viewBox="0 0 40 30">
+      <path d="M3 25 6 8l9 7L20 4l5 11 9-7 3 17Z" fill="url(#g-gold)" stroke="#8C6326" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="3" y="23" width="34" height="5" rx="2" fill="url(#g-gold-rim)" stroke="#8C6326" stroke-width="1"/>
+      <circle cx="20" cy="15" r="3" fill="url(#g-lime)" stroke="#7F9915" stroke-width="1"/>
+    </symbol>
+    <symbol id="g-crown" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="53" rx="23" ry="5" fill="#000" opacity=".35"/>
+      <path d="M7 46 12 17l13 11L32 9l7 19 13-11 5 29Z" fill="url(#g-gold)" stroke="#8C6326" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12 17 15 39 7 46Zm40 0L49 39l8 7Z" fill="#FFF3C4" opacity=".25"/>
+      <rect x="7" y="43" width="50" height="9" rx="3.5" fill="url(#g-gold-rim)" stroke="#8C6326" stroke-width="1.6"/>
+      <circle cx="32" cy="30" r="5.5" fill="url(#g-lime)" stroke="#8BAA1A" stroke-width="1.6"/>
+      <circle cx="17" cy="44" r="2.4" fill="#F8FFB0"/><circle cx="32" cy="47" r="2.4" fill="#F8FFB0"/><circle cx="47" cy="44" r="2.4" fill="#F8FFB0"/>
+      <path d="M13 18 16 34" stroke="#FFF9E2" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+    </symbol>
+    <symbol id="g-heart" viewBox="0 0 64 64">
+      <path d="M32 56S9 42 8 25C7 15 14 9 22 9c5 0 8 2.6 10 5.4C34 11.6 37 9 42 9c8 0 15 6 14 16-1 17-24 31-24 31Z" fill="#8C6326" opacity=".55" transform="translate(0 3)"/>
+      <path d="M32 55S10 41 9 25C8 15 15 9 22 9c5 0 8 2.6 10 5.4C34 11.6 37 9 42 9c8 0 14 6 13 16-1 16-23 30-23 30Z" fill="url(#g-gold)" stroke="#F9E7B3" stroke-width="1.6"/>
+      <path d="M32 51S14 39 13 25c-.7-7 3.5-11 9-11 4 0 7 2.4 10 6 3-3.6 6-6 10-6 5.5 0 9.7 4 9 11-1 14-19 26-19 26Z" fill="url(#g-lime)" opacity=".42"/>
+      <ellipse cx="20" cy="19" rx="6.5" ry="3.6" fill="url(#g-shine)" transform="rotate(-30 20 19)"/>
+      <path d="m49 12 1.4 3.6L54 17l-3.6 1.4L49 22l-1.4-3.6L44 17l3.6-1.4Z" fill="#F4FF9C"/>
+    </symbol>
+    <symbol id="g-trophy" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="57" rx="16" ry="4" fill="#000" opacity=".35"/>
+      <path d="M17 12h30v14c0 9-6.5 15-15 15S17 35 17 26Z" fill="url(#g-gold)" stroke="#8C6326" stroke-width="2"/>
+      <path d="M17 16h-6v6c0 5 3 8 7 8m29-14h6v6c0 5-3 8-7 8" fill="none" stroke="url(#g-gold-rim)" stroke-width="4" stroke-linecap="round"/>
+      <path d="M27 41v8m10-8v8m-16 8h22" stroke="url(#g-gold-rim)" stroke-width="4" stroke-linecap="round"/>
+      <rect x="20" y="52" width="24" height="5" rx="2" fill="url(#g-gold-rim)"/>
+      <path d="M22 16h5v14c-3-2-5-6-5-11Z" fill="#FFF6D8" opacity=".5"/>
+      <path d="m45 9 1.2 3L49 13l-2.8 1L45 17l-1.2-3L41 13l2.8-1Z" fill="url(#g-lime)"/>
+    </symbol>
+    <symbol id="g-coin" viewBox="0 0 48 48">
+      <circle cx="24" cy="27" r="18" fill="#8C6326"/>
+      <circle cx="24" cy="23" r="18" fill="url(#g-gold)" stroke="#FFF3C4" stroke-width="1.5"/>
+      <circle cx="24" cy="23" r="13" fill="none" stroke="#A97832" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <path d="M24 14 26.5 20 33 20.5 28 24.8 29.8 31 24 27.4 18.2 31 20 24.8 15 20.5 21.5 20Z" fill="#FFF3C4"/>
+      <path d="M13 16a13 13 0 0 1 8-5" stroke="#FFF9E2" stroke-width="2" stroke-linecap="round" opacity=".7" fill="none"/>
+    </symbol>
+    <symbol id="g-star" viewBox="0 0 48 48">
+      <path d="m24 5 5.8 12 13.2 1.8-9.6 9.2 2.4 13.2L24 35.6 12.2 41.2l2.4-13.2L5 18.8 18.2 17Z" fill="url(#g-gold)" stroke="#8C6326" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="m24 11 3.7 7.8 8.6 1.2-6.2 6 1.5 8.6L24 30.9l-7.6 3.7 1.5-8.6-6.2-6 8.6-1.2Z" fill="#FFF3C4" opacity=".45"/>
+    </symbol>
+    <symbol id="g-flame" viewBox="0 0 48 48">
+      <path d="M24 4c2 9 12 11 12 22a12 12 0 0 1-24 0c0-6 3-9 6-13 0 5 3 7 5 7 0-6 0-11 1-16Z" fill="url(#g-red-face)" stroke="#FFB3B3" stroke-width="1.4"/>
+      <path d="M24 20c1 5 6 7 6 12a6 6 0 0 1-12 0c0-3 2-5 4-7 0 2 1 3 2 3Z" fill="url(#g-lime)"/>
+    </symbol>
+    <symbol id="g-gem" viewBox="0 0 48 48">
+      <path d="M13 10h22l9 12-20 21L4 22Z" fill="url(#g-violet)" stroke="#C9B8FF" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M13 10 24 43 35 10Zm-9 12h40" fill="none" stroke="#E4DAFF" stroke-opacity=".6" stroke-width="1.4"/>
+      <path d="M17 13h6l-5 9-5-1Z" fill="#FFF" opacity=".5"/>
+    </symbol>
+    <symbol id="g-hero" viewBox="0 0 260 190">
+      <circle cx="165" cy="80" r="70" fill="#7655F5" opacity=".34" filter="url(#g-glow)"/>
+      <ellipse cx="150" cy="156" rx="96" ry="22" fill="#07040F" opacity=".55" filter="url(#g-glow)"/>
+      <g transform="translate(126 22) matrix(1 .34 -.62 .46 0 0)">
+        <rect x="-6" y="-6" width="152" height="152" rx="10" fill="url(#g-gold-rim)" stroke="#FFF3C4" stroke-width="2"/>
+        <g>
+          <rect x="0" y="0" width="35" height="35" fill="url(#g-board-d)"/><rect x="35" y="0" width="35" height="35" fill="url(#g-board-l)"/>
+          <rect x="70" y="0" width="35" height="35" fill="url(#g-board-d)"/><rect x="105" y="0" width="35" height="35" fill="url(#g-board-l)"/>
+          <rect x="0" y="35" width="35" height="35" fill="url(#g-board-l)"/><rect x="35" y="35" width="35" height="35" fill="url(#g-board-d)"/>
+          <rect x="70" y="35" width="35" height="35" fill="url(#g-board-l)"/><rect x="105" y="35" width="35" height="35" fill="url(#g-board-d)"/>
+          <rect x="0" y="70" width="35" height="35" fill="url(#g-board-d)"/><rect x="35" y="70" width="35" height="35" fill="url(#g-board-l)"/>
+          <rect x="70" y="70" width="35" height="35" fill="url(#g-board-d)"/><rect x="105" y="70" width="35" height="35" fill="url(#g-board-l)"/>
+          <rect x="0" y="105" width="35" height="35" fill="url(#g-board-l)"/><rect x="35" y="105" width="35" height="35" fill="url(#g-board-d)"/>
+          <rect x="70" y="105" width="35" height="35" fill="url(#g-board-l)"/><rect x="105" y="105" width="35" height="35" fill="url(#g-board-d)"/>
+        </g>
+        <use href="#g-disc-red" x="2" y="38" width="31" height="31"/>
+        <use href="#g-disc-red" x="72" y="3" width="31" height="31"/>
+        <use href="#g-disc-white" x="37" y="73" width="31" height="31"/>
+        <use href="#g-disc-white" x="107" y="38" width="31" height="31"/>
+        <use href="#g-disc-red" x="72" y="108" width="31" height="31"/>
+        <circle cx="88" cy="88" r="18" fill="#D4F53C" opacity=".28" filter="url(#g-glow)"/>
+        <use href="#g-disc-red" x="70" y="73" width="35" height="35"/>
+        <circle cx="87.5" cy="90.5" r="9" fill="none" stroke="#F4D98A" stroke-width="2.4" opacity=".95"/>
+        <path d="M82.5 91.5 84 86l3.5 2.6L91 86l1.5 5.5Z" fill="#F4D98A"/>
+      </g>
+      <use href="#g-coin" x="30" y="96" width="32" height="32"/>
+      <use href="#g-coin" x="200" y="120" width="24" height="24"/>
+      <path d="m84 34 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#F4FF9C"/>
+      <path d="m220 52 1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6Z" fill="#E8C88B"/>
+    </symbol>
     <symbol id="i-duel" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><circle cx="16" cy="16" r="4"/><path d="M8 12v4m8-8V8M5 20l6-6m2-4 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v17M3.5 12h17" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/><circle cx="16" cy="16" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v4M8 13h.01M16 13h.01M9 17h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5M16 5.5a3 3 0 0 1 0 5.5m1.5 3.2c2.2.5 3.5 2.2 3.5 5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Zm0 2H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3M12 14v4m-4 2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
@@ -30,17 +157,18 @@
     <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-draw" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   </svg>
 
   <div class="app" id="app">
     <header class="header">
       <div class="brand">
         <span class="brand-mark" id="logo">
-          <svg class="ic"><use href="#i-duel"/></svg>
+          <svg class="ic3d"><use href="#g-discs"/></svg>
         </span>
         <div class="brand-copy">
           <div class="brand-title">Ganijanov <span>Shashka</span></div>
-          <div class="brand-sub">Rus 8×8 · <b id="visitors-top">👥 0</b></div>
+          <div class="brand-sub">Rus 8×8 · <svg class="ic-inline"><use href="#i-users"/></svg> <b id="visitors-top">0</b></div>
         </div>
       </div>
       <span id="connection" class="status-pill off">Ulanmoqda…</span>
@@ -49,13 +177,16 @@
     <!-- ================= LOBBY ================= -->
     <section id="lobby" class="tab-page">
       <div class="hero">
+        <svg class="hero-art" viewBox="0 0 260 190" aria-hidden="true"><use href="#g-hero"/></svg>
         <div class="hero-top">
           <span class="hero-tag">RUS SHASHKASI · 8×8</span>
-          <span class="hero-seen">🎯 <b id="visitors-hero">0</b></span>
+          <span class="hero-seen"><svg class="ic-inline"><use href="#i-users"/></svg> <b id="visitors-hero">0</b></span>
         </div>
-        <h1>Shashka o'yinchisi</h1>
-        <p class="hero-sub">Tasodifiy raqib</p>
-        <p class="hero-desc">Hozir raqib izlayotgan o'yinchi bilan yoki do'stingiz bilan duelga kirish</p>
+        <div class="hero-copy">
+          <h1>Shashka o'yinchisi</h1>
+          <p class="hero-sub">Tasodifiy raqib</p>
+          <p class="hero-desc">Hozir raqib izlayotgan o'yinchi bilan yoki do'stingiz bilan duelga kirish</p>
+        </div>
         <button id="btn-random" class="play-btn">
           <svg class="ic"><use href="#i-play"/></svg>
           <span class="play-label">O'YNASH</span>
@@ -80,7 +211,7 @@
         </div>
         <div class="friend-input">
           <span class="at">@</span>
-          <input id="target" type="text" placeholder="Do'stingizning username'i" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <input id="target" type="text" aria-label="Do'stingizning username'i" placeholder="Do'stingizning username'i" autocomplete="off" autocapitalize="none" spellcheck="false">
           <button id="btn-search" class="btn btn-cream">Taklif</button>
         </div>
       </div>
@@ -93,12 +224,12 @@
 
       <div class="two-cards">
         <button class="tile tile-rating" data-go="rating">
-          <span class="tile-ic"><svg class="ic"><use href="#i-trophy"/></svg></span>
+          <span class="tile-ic"><svg class="ic3d"><use href="#g-trophy"/></svg></span>
           <b>Reyting</b>
           <small>Haftalik · Liga 1–50</small>
         </button>
         <button class="tile tile-rank" data-go="rank">
-          <span class="tile-ic"><svg class="ic"><use href="#i-crown"/></svg></span>
+          <span class="tile-ic"><svg class="ic3d"><use href="#g-crown"/></svg></span>
           <b>Rang</b>
           <small id="rank-label">NOYOB</small>
         </button>
@@ -118,10 +249,10 @@
       <div id="stats-box" class="card stats-card">
         <div class="card-head">
           <span class="head-title"><svg class="ic"><use href="#i-chart"/></svg> Statistika</span>
-          <span class="visitors" id="visitors">👥 0 users</span>
+          <span class="visitors"><svg class="ic-inline"><use href="#i-users"/></svg> <span id="visitors">0 users</span></span>
         </div>
         <div id="stats-numbers" class="stats-numbers">
-          <span>🏆 0</span><span>❌ 0</span><span>🤝 0</span>
+          <span><svg class="ic"><use href="#i-trophy"/></svg>0</span><span><svg class="ic"><use href="#i-cross"/></svg>0</span><span><svg class="ic"><use href="#i-draw"/></svg>0</span>
         </div>
         <div id="stats-history" class="stats-history"></div>
       </div>
@@ -139,12 +270,12 @@
       </div>
       <div id="weekly-info" class="reward-card">
         <div class="reward-glow"></div>
-        <div class="reward-title"><svg class="ic"><use href="#i-heart"/></svg> Haftalik sovg'alar</div>
+        <div class="reward-title"><svg class="ic3d-sm"><use href="#g-heart"/></svg> Haftalik sovg'alar</div>
         <div class="reward-sub">Hafta oxirida yurakchalar avtomatik beriladi</div>
         <div class="reward-grid">
-          <div class="reward-col first"><b>400</b><small>1-o'rin</small></div>
-          <div class="reward-col"><b>200</b><small>2–3-o'rin</small></div>
-          <div class="reward-col"><b>100</b><small>4–10-o'rin</small></div>
+          <div class="reward-col first"><svg class="ic3d-sm"><use href="#g-coin"/></svg><b>400</b><small>1-o'rin</small></div>
+          <div class="reward-col"><svg class="ic3d-sm"><use href="#g-coin"/></svg><b>200</b><small>2–3-o'rin</small></div>
+          <div class="reward-col"><svg class="ic3d-sm"><use href="#g-coin"/></svg><b>100</b><small>4–10-o'rin</small></div>
         </div>
       </div>
       <div class="card league-card">
@@ -178,7 +309,7 @@
       </div>
       <div class="rank-card">
         <div class="rank-ribbon"></div>
-        <div class="rank-badge"><svg class="ic"><use href="#i-crown"/></svg></div>
+        <div class="rank-badge"><svg class="ic3d-big"><use href="#g-crown"/></svg></div>
         <div class="rank-name" id="rank-name">NOYOB</div>
         <div class="rank-state">Ishlatilmoqda</div>
         <div class="rank-strip"></div>
@@ -194,24 +325,24 @@
     <section id="profile" class="tab-page hidden">
       <div class="page-head">
         <h2>Profil</h2>
-        <p id="profile-sub">👥 0 users</p>
+        <p><svg class="ic-inline"><use href="#i-users"/></svg> <span id="profile-sub">0 users</span></p>
       </div>
       <div class="card profile-card">
         <div class="profile-top">
-          <span class="profile-logo" id="profile-logo">G</span>
+          <span class="profile-logo" id="profile-logo"><svg class="ic3d"><use href="#g-discs"/></svg></span>
           <div>
             <div class="profile-name" id="profile-name">O'yinchi</div>
             <div class="profile-rank">Rang: <b id="rank-label-2">NOYOB</b></div>
           </div>
         </div>
         <div id="stats-numbers-2" class="stats-numbers big">
-          <span>🏆 0</span><span>❌ 0</span><span>🤝 0</span>
+          <span><svg class="ic"><use href="#i-trophy"/></svg>0</span><span><svg class="ic"><use href="#i-cross"/></svg>0</span><span><svg class="ic"><use href="#i-draw"/></svg>0</span>
         </div>
       </div>
       <div class="card">
         <div class="card-head"><span class="head-title"><svg class="ic"><use href="#i-chart"/></svg> Duel tarixi</span></div>
         <div id="stats-history-2" class="stats-history"></div>
-        <button id="btn-stats" class="btn btn-ghost wide-btn">📊 Batafsil statistika</button>
+        <button id="btn-stats" class="btn btn-ghost wide-btn"><svg class="ic"><use href="#i-chart"/></svg> Batafsil statistika</button>
         <div id="stats-details" class="details hidden"></div>
       </div>
       <div class="card">
@@ -227,21 +358,21 @@
           <span id="me-dot" class="dot"></span>
           <div>
             <div id="me-name" class="player-name">Siz</div>
-            <div id="me-side" class="player-side">🔴 Qizil</div>
+            <div id="me-side" class="player-side"><svg class="ic-inline3d"><use href="#g-disc-red"/></svg> Qizil</div>
           </div>
         </div>
         <div class="vs-badge">VS</div>
         <div class="player player-right">
           <div>
             <div id="opp-name" class="player-name">Raqib</div>
-            <div id="opp-side" class="player-side">⚪ Oq</div>
+            <div id="opp-side" class="player-side"><svg class="ic-inline3d"><use href="#g-disc-white"/></svg> Oq</div>
           </div>
           <span id="opp-dot" class="dot"></span>
         </div>
       </div>
 
       <div id="status" class="status">Partiya boshlandi</div>
-      <div id="counts" class="counts">🔴 12 · ⚪ 12</div>
+      <div id="counts" class="counts"><svg class="ic-inline3d"><use href="#g-disc-red"/></svg> 12 · <svg class="ic-inline3d"><use href="#g-disc-white"/></svg> 12</div>
 
       <div class="board-wrap">
         <div id="board" class="board"></div>
@@ -258,7 +389,7 @@
         <div class="chat-title">Duel chat</div>
         <div id="chat-log" class="chat-log"></div>
         <div class="input-row chat-input-row">
-          <input id="chat-text" type="text" placeholder="Xabar yozing…" maxlength="500">
+          <input id="chat-text" type="text" aria-label="Chat xabari" placeholder="Xabar yozing…" maxlength="500">
           <button id="btn-send" class="btn btn-violet btn-sm"><svg class="ic"><use href="#i-send"/></svg></button>
         </div>
       </div>
@@ -266,7 +397,7 @@
 
     <!-- ================= BOTTOM NAV ================= -->
     <nav id="tabbar" class="tabbar">
-      <button class="tab active" data-tab="lobby"><svg class="ic"><use href="#i-duel"/></svg>O'yin</button>
+      <button class="tab active" data-tab="lobby"><svg class="ic"><use href="#i-board"/></svg>O'yin</button>
       <button class="tab" data-tab="rating"><svg class="ic"><use href="#i-trophy"/></svg>Reyting</button>
       <button class="tab" data-tab="shop"><svg class="ic"><use href="#i-shop"/></svg>Do'kon</button>
       <button class="tab" data-tab="profile"><svg class="ic"><use href="#i-user"/></svg>Profil</button>
@@ -274,6 +405,6 @@
 
     <div id="toast" class="toast hidden"></div>
   </div>
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>
